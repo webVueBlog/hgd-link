@@ -6,15 +6,15 @@ the GitHub repo. Ask for testers and contributors, not just downloads.
 
 ## One-liner
 
-**中文：** HGD Link：免费开源的局域网远控，macOS 4K/60、120fps 链路、文件/剪贴板/声音，MIT。Windows 版完整对等移植招募贡献者。
+**中文：** HGD Link：免费开源的局域网远控，macOS 4.7MP/60 实测、120fps 链路、文件/剪贴板/声音，MIT。Windows 版完整对等移植招募贡献者。
 
-**English:** HGD Link: a free, open-source LAN-first remote desktop for macOS — 4K/60, a 120 fps path, files, clipboard, audio, MIT. The Windows port needs contributors.
+**English:** HGD Link: a free, open-source LAN-first remote desktop for macOS — 4.7 MP/60 measured, a 120 fps path, files, clipboard, audio, MIT. The Windows port needs contributors.
 
 ## Links
 
 - Site / acceptance: https://webvueblog.github.io/hgd-link/
 - GitHub: https://github.com/webVueBlog/hgd-link
-- macOS download: https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.0.0.zip
+- macOS download: https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip
 - Windows plan: https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md
 - Good first issues: https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue
 
@@ -78,11 +78,11 @@ the GitHub repo. Ask for testers and contributors, not just downloads.
 
 ## Release blurb
 
-**HGD Link v1.0.0 (macOS)** — free, LAN-first, 4K/60. ScreenCaptureKit +
+**HGD Link v1.1.0 (macOS)** — free, LAN-first, 4.7 MP/60 measured. ScreenCaptureKit +
 VideoToolbox HEVC; UDP video; mouse/keyboard; files; clipboard; audio;
-multi-display; same-Mac self-control. MIT. Windows host+client parity is
-planned; no Windows installer yet. Download:
-https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.0.0.zip
+multi-display; same-Mac self-control; saved devices/unattended access. MIT.
+Windows host+client parity is planned; no Windows installer yet. Download:
+https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip
 
 ## Do
 

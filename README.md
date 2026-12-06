@@ -14,7 +14,7 @@ macOS 版已可下载 · Windows 版完整对等移植进行中 · MIT License
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
-[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions)
+[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions) · [English](README.en.md)
 
 </div>
 
@@ -64,7 +64,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 
 ## 验收状态
 
-完整 20 项验收表在 [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) 与 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。
+完整 25 项验收表在 [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) 与 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。
 
 | 状态 | 数量 | 说明 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ UI (SwiftUI/AppKit)
 - 详细设计、已知问题与重构建议：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Windows 完整对等移植：API 映射、协议、里程碑、贡献方式：[docs/WINDOWS.md](docs/WINDOWS.md)
 
-**已知技术债（欢迎贡献）**：HostService/ClientService 偏大；输入指针映射有重复；视频重组每帧分配 `[Data?]`；UDP 无 FEC/重传与自适应码率；无单元测试目标；UDP/control 未加密（仅限可信局域网）；DisplayInfo 未带 origin。
+**已知技术债（欢迎贡献）**：HostService/ClientService 偏大；输入指针映射有重复；视频重组每帧分配 `[Data?]`；UDP 无 FEC/重传与自适应码率；单元测试目前只覆盖协议层且没有 CI；UDP/control 未加密（仅限可信局域网）；DisplayInfo 未带 origin。
 
 ## 目录结构
 
@@ -151,7 +151,7 @@ UI (SwiftUI/AppKit)
 
 ## AI review agents
 
-The repo includes read-only review agents in `.zcode/agents/` (architecture, product, performance, security, QA, Windows, release). See [docs/AGENTS.md](docs/AGENTS.md). They are used before releases; they do not edit code or bypass TCC.
+The repo includes ten read-only review agents in `.zcode/agents/` (architecture, product, performance, security, QA, Windows, release, accessibility/i18n, protocol fuzz, license/dependency). See [docs/AGENTS.md](docs/AGENTS.md). They are used before releases; they do not edit code or bypass TCC.
 
 ## 参与贡献
 
@@ -170,6 +170,10 @@ The repo includes read-only review agents in `.zcode/agents/` (architecture, pro
 - 设计场景是 **可信局域网**；HMAC 认证 + UDP token，但 **没有传输加密**。6 位连接码不抗离线爆破，对端发来的文件会自动接收；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
 - 剪贴板、文件、输入注入都具备真实权限；只连接你信任的主机。
 - 漏洞请通过 GitHub Security Advisories 私下报告，见 [SECURITY.md](SECURITY.md)。
+
+## 开源就绪度
+
+这个项目 **值得作为“局域网 alpha”开源**：硬件链路、协议、自测、文档、测试和审查智能体都是真实的；但它 **还不是** 可直接推荐给公网/生产环境的成品。逐项评分、每个模块是否值得开源、P0/P1/P2 补齐清单见 [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md)。
 
 ## License
 

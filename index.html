@@ -230,7 +230,7 @@
             <li><b>输入重复：</b>InputCaptureView 与 SelfControl 的指针节流/映射仍有重复；flags 已抽公共。</li>
             <li><b>视频重组：</b>每帧分配 <code>[Data?]</code> 并复制一次，可做缓冲池。</li>
             <li><b>网络韧性：</b>UDP 无 FEC/重传，丢包靠 IDR；缺自适应码率。</li>
-            <li><b>测试/安全：</b>无单元测试目标；UDP/control 未加密，仅 HMAC + token，限可信局域网。</li>
+            <li><b>测试/安全：</b>13 项单元测试只覆盖协议层，CI 尚未启用；UDP/control 未加密，仅 HMAC + token，限可信局域网。</li>
             <li><b>签名：</b>ad-hoc，重装会重置 TCC；长期需 Developer ID 或稳定自签名证书。</li>
           </ul>
         </article>
@@ -381,6 +381,8 @@
       <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">架构</a>
       <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md" target="_blank" rel="noopener">Windows 计划</a>
       <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ACCEPTANCE.md" target="_blank" rel="noopener">验收</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/OPEN_SOURCE.md" target="_blank" rel="noopener">开源就绪度</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/README.en.md" target="_blank" rel="noopener">English</a>
       <a href="https://github.com/webVueBlog/hgd-link/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
     </div>
     <p class="fine">站点部署在 GitHub Pages · 源码 MIT · 所有性能数字来自本机实测。</p>

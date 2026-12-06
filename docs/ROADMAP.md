@@ -9,18 +9,20 @@ Priorities are ordered by user impact and risk.
   ([issue](https://github.com/webVueBlog/hgd-link/issues))
 - [ ] Two-Mac test matrix: Intel/Apple Silicon, macOS 14–26, Wi-Fi/wired,
   multi-display, audio devices, reconnect, permission flows
-- [ ] English README/site and contribution docs
-- [ ] Unit-test target: protocol framing, auth, video/audio reassembly, file
-  path sanitize, command parsing
-- [ ] CI: macOS build (already) + protocol tests; no TCC-dependent self-test
+- [x] English README (site/UI still Chinese)
+- [ ] English UI/site
+- [x] Unit-test target: protocol framing, auth, video/audio headers, input,
+  clipboard; expand to file/reassembly/geometry
+- [ ] CI: macOS build (prepared) + protocol tests; no TCC-dependent self-test
 - [ ] Issue triage and good-first-issue grooming
 
 ## Next (architecture + performance)
 
 - [ ] Split `HostService`/`ClientService` into Session / Video / Audio / File /
   Input coordinators; keep behavior identical
-- [ ] Extract shared `InputEventPipeline` used by `InputCaptureView` and
+- [x] Extract shared `PointerEventDispatcher` used by `InputCaptureView` and
   `SelfControlController`; remove duplicated throttling/mapping
+- [ ] Split the remaining pointer mapping/geometry duplication
 - [ ] Video reassembly buffer pool; avoid per-frame `[Data?]` allocation
 - [ ] UDP FEC/selective retransmission + adaptive bitrate from loss/RTT
 - [ ] Transport encryption (Noise/TLS or a reviewed AEAD) behind a protocol
