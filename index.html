@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HGD Link · 免费高清远控</title>
+  <meta name="description" content="HGD Link（HGD 高清远控）：免费、局域网直连、4K/60 与 120fps 链路、键鼠/文件/剪贴板/声音。macOS 版可下载，Windows 版构建中。">
+  <link rel="icon" href="assets/app-icon-64.png">
+  <link rel="apple-touch-icon" href="assets/app-icon-256.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <div class="noise"></div>
+  <header class="site-header">
+    <a class="brand" href="#top">
+      <img src="assets/app-icon-256.png" alt="HGD Link">
+      <span class="brand-text">HGD Link<small>HGD 高清远控</small></span>
+    </a>
+    <nav class="nav">
+      <a href="#features">功能</a>
+      <a href="#performance">性能</a>
+      <a href="#acceptance">验收</a>
+      <a href="#architecture">架构</a>
+      <a href="#windows">Windows</a>
+    </nav>
+    <a class="btn btn-small" href="#download">下载</a>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy reveal">
+        <div class="eyebrow"><span class="dot"></span> FREE · LOCAL-FIRST · 4K/60</div>
+        <h1>把另一台电脑，<br><span class="grad">拉到眼前。</span></h1>
+        <p class="lead">免费、局域网直连、硬件编解码。4K/60、120fps 链路、鼠标键盘、文件、剪贴板、系统声音，一套 App 同时做主机和控制端。macOS 已可下载，Windows 版构建中。</p>
+        <div class="hero-actions">
+          <a class="btn" href="#download">下载 macOS 版 <span class="arrow">↓</span></a>
+          <a class="btn btn-ghost" href="#acceptance">查看逐项验收</a>
+        </div>
+        <div class="hero-meta">
+          <span>macOS 14+ · Apple Silicon</span>
+          <span class="sep"></span>
+          <span>1.7 MB · 免费</span>
+          <span class="sep"></span>
+          <span>Windows 版构建中</span>
+        </div>
+      </div>
+      <div class="hero-visual reveal">
+        <div class="halo"></div>
+        <img class="hero-icon" src="assets/app-icon-512.png" alt="HGD Link 图标">
+        <div class="float-card fc-1"><b>4K / 60</b><span>硬件 HEVC</span></div>
+        <div class="float-card fc-2"><b>&lt; 1 ms</b><span>回环 RTT</span></div>
+        <div class="float-card fc-3"><b>0 丢帧</b><span>4K60 实测</span></div>
+      </div>
+    </section>
+
+    <section class="logos wrap reveal">
+      <span>ScreenCaptureKit</span><span>VideoToolbox</span><span>HEVC / H.264</span><span>UDP 低延迟</span><span>48 kHz 立体声</span>
+    </section>
+
+    <section id="features" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">FEATURES</div>
+        <h2>一套 App，两种角色。</h2>
+        <p>同一台 Mac 可以「作为主机」被控，也可以「控制远程」。核心链路全部走系统原生硬件能力。</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card reveal">
+          <div class="card-icon">◈</div>
+          <h3>高清高帧率</h3>
+          <p>原生分辨率采集，HEVC/H.264 硬件编码。画质 流畅 / 均衡 / 高清 / 极致，帧率 30 / 60 / 120。</p>
+          <ul><li>4K/60 实测 49–57 fps，0 丢帧</li><li>1080p120 编码 128 fps</li><li>UDP 视频分片，低延迟重组</li></ul>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon">⌘</div>
+          <h3>鼠标键盘，完整操控</h3>
+          <p>绝对定位 + 相对鼠标（游戏）模式。单击、双击、右键、中键、拖拽、滚轮、修饰键、键盘与失焦释放。</p>
+          <ul><li>点击/拖拽/滚轮前强制同步位置</li><li>Command/Shift 点击、Caps Lock</li><li>本机自控：同机鼠标回注</li></ul>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon">⇄</div>
+          <h3>文件与剪贴板</h3>
+          <p>双向文件、拖拽/多选、进度、取消、断线清理。文本与 PNG 图片剪贴板同步，自动回环抑制。</p>
+          <ul><li>128 KB 分块 + 背压</li><li>12 MB 图片上限</li><li>大图走独立 file 通道，不堵输入</li></ul>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon">◉</div>
+          <h3>系统声音</h3>
+          <p>48 kHz 立体声 PCM 转发。控制端音量滑杆与静音，音频设备切换自动恢复。</p>
+          <ul><li>3 帧预缓冲</li><li>200 ms 队列上限</li><li>实测 48000 帧/秒渲染</li></ul>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon">▣</div>
+          <h3>多显示器</h3>
+          <p>外接屏热插拔自动发现。主机端与控制端都能切换共享屏幕，当前共享屏实时同步。</p>
+          <ul><li>显示器切换约 1 秒恢复</li><li>编码链路自动重启</li><li>本机自控限制主显示器</li></ul>
+        </article>
+        <article class="card reveal">
+          <div class="card-icon">⟳</div>
+          <h3>连接可靠性</h3>
+          <p>HMAC 挑战响应认证、连接码持久化、认证限速、10 秒超时、断线指数退避重连、新设备接管旧会话。</p>
+          <ul><li>连接码重启不变</li><li>旧会话不会被锁死</li><li>心跳超时自动释放</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="performance" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">PERFORMANCE</div>
+        <h2>数字说话，不靠感觉。</h2>
+        <p>以下为本机 Apple M1 Pro / 16 GB / macOS 26.6 的实测结果；局域网环境因路由器和 Wi-Fi 而异。</p>
+      </div>
+      <div class="stats reveal">
+        <div class="stat"><b>49–57</b><span>4K60 解码 fps</span></div>
+        <div class="stat"><b>0</b><span>4K60 丢帧</span></div>
+        <div class="stat"><b>0.2–0.9</b><span>回环 RTT / ms</span></div>
+        <div class="stat"><b>128</b><span>1080p120 编码 fps</span></div>
+      </div>
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>场景</th><th>结果</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>4K 2704×1756 @60</td><td><span class="ok">49–57 fps · 0 丢帧</span></td><td>HEVC，RTT 0.2–0.9 ms；静态画面实际 1–5 Mbps（配置 60 Mbps）</td></tr>
+            <tr><td>1080p 1920×1246 @60</td><td><span class="ok">51–57 fps · 0 丢帧</span></td><td>RTT &lt;2 ms；配置 16 Mbps</td></tr>
+            <tr><td>1080p @120 编码</td><td><span class="ok">128.1 fps</span></td><td>VideoToolbox 硬件编码吞吐</td></tr>
+            <tr><td>1440p @120 编码</td><td><span class="ok">96.5 fps</span></td><td>M1 Pro 硬件吞吐上限附近</td></tr>
+            <tr><td>2704×1756 @120 编码</td><td><span class="warn">76.7 fps</span></td><td>4.7 MP 下达不到 120；UI 已提示</td></tr>
+            <tr><td>解码吞吐</td><td><span class="ok">655–1048 fps</span></td><td>硬件解码，远高于显示刷新</td></tr>
+            <tr><td>音频</td><td><span class="ok">48 kHz · 50 包/秒</span></td><td>立体声 PCM，实测 48000 帧/秒渲染</td></tr>
+            <tr><td>CPU / 内存</td><td><span class="ok">约 8–10% · 50 MB</span></td><td>1080p60 自测进程平均值；4K 更高</td></tr>
+            <tr><td>120 fps 端到端</td><td><span class="warn">受显示器/硬件限制</span></td><td>本机显示器 60 Hz；4.7 MP 编码约 76 fps</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine reveal">性能数据来自 <code>--self-test</code>、<code>--encoder-bench</code> 与 GUI 实时统计；不是理论值。高帧率需要 120 Hz 显示器与足够编码吞吐。</p>
+    </section>
+
+    <section id="acceptance" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">ACCEPTANCE</div>
+        <h2>逐项验收，打勾打叉。</h2>
+        <p>通过 = 有自测或实机证据；部分 = 能力有，但受硬件/环境限制；阻塞 = 需要外部条件。没有“假装通过”。</p>
+      </div>
+      <div class="legend reveal">
+        <span><i class="pill ok">✅ 通过</i> 有证据</span>
+        <span><i class="pill warn">⚠️ 部分</i> 受环境限制</span>
+        <span><i class="pill bad">❌ 阻塞</i> 需外部条件</span>
+      </div>
+      <div class="table-wrap reveal">
+        <table class="acceptance">
+          <thead><tr><th>#</th><th>功能</th><th>状态</th><th>证据 / 说明</th></tr></thead>
+          <tbody>
+            <tr><td>01</td><td>4K/60 视频链路</td><td><span class="pill ok">✅ 通过</span></td><td>2704×1756@60，49–57 fps，0 丢帧</td></tr>
+            <tr><td>02</td><td>HEVC / H.264 硬件编解码</td><td><span class="pill ok">✅ 通过</span></td><td>自动优先 HEVC，H.264 回退自测通过</td></tr>
+            <tr><td>03</td><td>1080p / 60 视频</td><td><span class="pill ok">✅ 通过</span></td><td>51–57 fps，RTT &lt;2 ms</td></tr>
+            <tr><td>04</td><td>120 fps 编码链路</td><td><span class="pill ok">✅ 通过</span></td><td>1080p120 128 fps；1440p120 96.5 fps</td></tr>
+            <tr><td>05</td><td>120 fps 端到端</td><td><span class="pill warn">⚠️ 部分</span></td><td>本机显示器 60 Hz；4.7 MP 编码约 76 fps</td></tr>
+            <tr><td>06</td><td>48 kHz 立体声音频</td><td><span class="pill ok">✅ 通过</span></td><td>约 50 包/秒，48000 帧/秒渲染</td></tr>
+            <tr><td>07</td><td>鼠标全操作</td><td><span class="pill ok">✅ 通过</span></td><td>移动/单击/双击/右键/中键/拖拽/滚轮/修饰键</td></tr>
+            <tr><td>08</td><td>键盘 / 失焦释放</td><td><span class="pill ok">✅ 通过</span></td><td>⌘ 组合键；切 Finder 补发 keyUp/leftMouseUp</td></tr>
+            <tr><td>09</td><td>本机自控</td><td><span class="pill ok">✅ 通过</span></td><td>安装版实测：窗口隐藏、标记注入、⌃⌘Q 恢复</td></tr>
+            <tr><td>10</td><td>双向文件 / 取消 / 重连</td><td><span class="pill ok">✅ 通过</span></td><td>端到端自测；128 KB 分块 + 背压</td></tr>
+            <tr><td>11</td><td>剪贴板文本 + 图片</td><td><span class="pill ok">✅ 通过</span></td><td>12 MB；已迁到独立 file 通道，不堵输入</td></tr>
+            <tr><td>12</td><td>多显示器切换</td><td><span class="pill ok">✅ 通过</span></td><td>自测通过；单物理屏环境，未双屏实测</td></tr>
+            <tr><td>13</td><td>认证 / 限速 / 接管 / 重连</td><td><span class="pill ok">✅ 通过</span></td><td>HMAC 挑战响应；8 次错误限速；新设备接管</td></tr>
+            <tr><td>14</td><td>权限弹窗修复</td><td><span class="pill ok">✅ 通过</span></td><td>启动不再自动弹；2 秒轮询 + 路径 + 重启按钮</td></tr>
+            <tr><td>15</td><td>当前运行实例权限</td><td><span class="pill ok">✅ 通过</span></td><td>屏幕录制 + 辅助功能权限卡均为绿色</td></tr>
+            <tr><td>16</td><td>当前 macOS 安装包</td><td><span class="pill ok">✅ 通过</span></td><td>1.7 MB zip；Apple Silicon；macOS 14+</td></tr>
+            <tr><td>17</td><td>双击启动 TCC 条目</td><td><span class="pill bad">❌ 阻塞</span></td><td>旧条目绑定旧签名；需一次系统设置 – / + 登记当前 App</td></tr>
+            <tr><td>18</td><td>两台 Mac 实机远控</td><td><span class="pill bad">❌ 阻塞</span></td><td>本机只有一台 Mac；自测已覆盖网络/输入，物理双机未测</td></tr>
+            <tr><td>19</td><td>Windows 版</td><td><span class="pill bad">❌ 阻塞</span></td><td>当前 macOS 无 Windows VM/工具链；需 Windows 10/11 实测环境</td></tr>
+            <tr><td>20</td><td>全量架构重构</td><td><span class="pill warn">⚠️ 部分</span></td><td>核心模块化；HostService/ClientService 仍偏大，定向优化已完成</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout reveal">
+        <b>为什么还有 ❌：</b> 17 是 macOS TCC 按代码签名识别，重装换了签名；需要你在系统设置里删旧条目再用 <b>+</b> 添加当前 App。18 需要第二台 Mac。19 需要 Windows 环境和真实构建。它们不是“代码写完了没测”，而是外部条件未满足；我不会用假下载/假打勾糊弄。
+      </div>
+    </section>
+
+    <section id="architecture" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">ARCHITECTURE</div>
+        <h2>一条低延迟链路，模块化拆开。</h2>
+        <p>视频走 UDP，输入与文件走独立 TCP；采集/编码/解码/渲染全部走系统硬件能力。</p>
+      </div>
+      <div class="flow reveal">
+        <div class="flow-node"><b>采集</b><span>ScreenCaptureKit</span><span>排除自身窗口</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node"><b>编码</b><span>VideoToolbox</span><span>HEVC / H.264</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node"><b>传输</b><span>UDP 分片</span><span>30 B 头 / 1400 B</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node"><b>解码</b><span>VideoToolbox</span><span>硬件解码</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node"><b>渲染</b><span>AVSampleBuffer</span><span>DisplayLayer</span></div>
+      </div>
+      <div class="grid grid-2">
+        <article class="card reveal">
+          <h3>公共模块</h3>
+          <p class="mono">Protocol · ByteIO · Sockets · CaptureEngine · VideoEncoder/Decoder · AudioPipeline · FileTransfer · ClipboardSync · InputInjector</p>
+          <p>协议、字节读写、TCP/UDP、采集、编解码、音频、文件、剪贴板、输入注入都是独立的 RemoteCore 模块；UI 只负责状态与呈现。</p>
+        </article>
+        <article class="card reveal">
+          <h3>当前问题（不隐藏）</h3>
+          <ul class="issues">
+            <li><b>单体服务：</b>HostService 1217 行 / ClientService 1036 行，建议拆 Session / Video / Audio / File / Input。</li>
+            <li><b>输入重复：</b>InputCaptureView 与 SelfControl 的指针节流/映射仍有重复；flags 已抽公共。</li>
+            <li><b>视频重组：</b>每帧分配 <code>[Data?]</code> 并复制一次，可做缓冲池。</li>
+            <li><b>网络韧性：</b>UDP 无 FEC/重传，丢包靠 IDR；缺自适应码率。</li>
+            <li><b>测试/安全：</b>无单元测试目标；UDP/control 未加密，仅 HMAC + token，限可信局域网。</li>
+            <li><b>签名：</b>ad-hoc，重装会重置 TCC；长期需 Developer ID 或稳定自签名证书。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="windows" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">WINDOWS</div>
+        <h2>Windows 版：构建中，不放假下载。</h2>
+        <p>它不是给 Swift 工程换个编译目标就行：Windows 的采集、编码、声音、输入注入是完全不同的一套 API，而且必须在一台 Windows 10/11 上实测。</p>
+      </div>
+      <div class="grid grid-2">
+        <article class="card reveal">
+          <h3>需要实现</h3>
+          <ul class="issues">
+            <li><b>采集：</b>DXGI Desktop Duplication 或 Windows.Graphics.Capture</li>
+            <li><b>编码：</b>Media Foundation 硬件 H.264 / HEVC</li>
+            <li><b>渲染/解码：</b>Media Foundation + D3D11</li>
+            <li><b>声音：</b>WASAPI loopback（48 kHz 立体声）</li>
+            <li><b>输入：</b>SendInput / 低级鼠标键盘钩子</li>
+            <li><b>系统：</b>剪贴板、文件、显示器枚举、UI（WinUI 3 / WPF / Avalonia）</li>
+            <li><b>协议：</b>复用 HMAC 认证、TCP control/file、UDP video/audio</li>
+            <li><b>打包：</b>MSIX / Inno Setup + Authenticode 签名</li>
+          </ul>
+        </article>
+        <article class="card reveal">
+          <h3>当前真实状态</h3>
+          <div class="win-state"><span class="pill bad">❌ 未构建</span><span class="pill bad">❌ 未实测</span><span class="pill bad">❌ 无安装包</span></div>
+          <p>这台 Mac 上没有 Parallels / UTM / VMware / VirtualBox，也没有 dotnet、Rust、wine 或 MinGW 交叉工具链。没有 Windows 环境就无法编译、运行、验证 DXGI/Media Foundation/SendInput，更不能诚实地给出 Windows 下载。</p>
+          <p class="fine">下一步需要：Windows 10/11 实机或 VM + Windows SDK/Visual Studio；确定先做客户端还是主机+客户端完整对等；然后逐项移植、双机联调、打包、签名。</p>
+          <a class="btn btn-ghost" href="#download">先下载 macOS 版</a>
+        </article>
+      </div>
+      <div class="roadmap reveal">
+        <div class="step"><b>01</b><span>协议规范</span><small>把 HMAC / TCP / UDP / 文件 / 剪贴板固化成跨平台文档</small></div>
+        <div class="step"><b>02</b><span>Windows 客户端</span><small>解码/渲染 + 输入 + UI，先控制 macOS 主机</small></div>
+        <div class="step"><b>03</b><span>Windows 主机</span><small>DXGI + MF 编码 + WASAPI + SendInput</small></div>
+        <div class="step"><b>04</b><span>双机联调</span><small>Windows ↔ macOS，性能/权限/打包/签名</small></div>
+      </div>
+    </section>
+
+    <section id="download" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">DOWNLOAD</div>
+        <h2>免费下载。</h2>
+        <p>没有账号、没有订阅、没有功能墙。当前提供 macOS 版；Windows 版在真实构建/实测完成前不提供下载。</p>
+      </div>
+      <div class="grid grid-2 download-grid">
+        <article class="card download-card reveal">
+          <div class="download-top">
+            <img src="assets/app-icon-256.png" alt="" class="dl-icon">
+            <div><h3>macOS 版</h3><p>macOS 14+ · Apple Silicon（arm64）</p></div>
+            <span class="pill ok">✅ 可用</span>
+          </div>
+          <ul class="dl-list">
+            <li>版本 1.0.0 · 1.7 MB · 免费</li>
+            <li>主机 + 控制端同一个 App</li>
+            <li>4K/60、120fps 链路、键鼠/文件/剪贴板/声音</li>
+            <li>ad-hoc 签名：首次打开请右键 → 打开；权限需在系统设置登记</li>
+          </ul>
+          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.0.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
+          <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包功能与验收页一致。</p>
+        </article>
+        <article class="card download-card disabled reveal">
+          <div class="download-top">
+            <div class="dl-icon win-icon">⊞</div>
+            <div><h3>Windows 版</h3><p>Windows 10/11 · x64 / ARM64</p></div>
+            <span class="pill bad">❌ 待构建</span>
+          </div>
+          <ul class="dl-list">
+            <li>需要 Windows 采集/编码/声音/输入 API 实现</li>
+            <li>需要 Windows 10/11 实机或 VM 实测</li>
+            <li>当前环境没有 Windows 工具链，无法诚实提供安装包</li>
+            <li>完成后同样免费、高清、无功能墙</li>
+          </ul>
+          <button class="btn btn-wide" disabled>Windows 版构建中</button>
+          <p class="fine">不提供假下载、空壳安装包或“看起来能装”的占位文件。</p>
+        </article>
+      </div>
+      <div class="install reveal">
+        <h3>macOS 安装与权限</h3>
+        <ol>
+          <li>解压 zip，把 <code>HGD远程.app</code> 拖到「应用程序」。</li>
+          <li>右键 → 打开（ad-hoc 签名，首次会被 Gatekeeper 拦截）。</li>
+          <li>系统设置 → 隐私与安全性 → 录屏与系统录音：用 <b>+</b> 添加当前 App；辅助功能同样用 <b>+</b> 添加。</li>
+          <li>回到 App 权限卡点「重启 App」，再启动主机。</li>
+        </ol>
+        <p class="fine">如果系统设置里已有旧的 HGD远程 开关但仍显示未授权：先 <b>–</b> 删除旧条目，再 <b>+</b> 添加当前 App。TCC 按签名识别，旧开关不会自动套到新构建。</p>
+      </div>
+    </section>
+
+    <section id="brand" class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">BRAND</div>
+        <h2>HGD Link，新的名字与图标。</h2>
+        <p>「Link」是连接，也是低延迟的链路；中文保留「HGD 高清远控」。图标用 H + 光标/链接环，深色渐变，缩小到 16 px 仍然可辨。</p>
+      </div>
+      <div class="brand-showcase reveal">
+        <img src="assets/app-icon-512.png" alt="HGD Link 新图标">
+        <div>
+          <h3>HGD Link <span>HGD 高清远控</span></h3>
+          <p>新品牌已经用于本页与后续 Windows/macOS 统一构建。应用内改名/换图标需要重新编译并重新签名，会再次重置 TCC；因此没有在本次安装包上单独改，避免再来一次授权折腾。</p>
+          <p class="fine">如果你确认要现在就把安装版改名/换图标，我可以做，但需要再走一次系统设置授权。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      <div class="section-head reveal">
+        <div class="kicker">HONEST NOTES</div>
+        <h2>不藏问题。</h2>
+      </div>
+      <div class="grid grid-2">
+        <article class="card reveal">
+          <h3>已经做到的</h3>
+          <ul class="issues good-list">
+            <li>4K/60、1080p120 编码、音频、文件、剪贴板、输入、自测全部可复现</li>
+            <li>本机自控：安装版实测窗口隐藏、标记注入、快捷键恢复</li>
+            <li>权限不再自动弹窗；轮询 + 路径 + 重启按钮</li>
+            <li>剪贴板大图不再堵输入；安装包只剩一份 App</li>
+          </ul>
+        </article>
+        <article class="card reveal">
+          <h3>还没做到的</h3>
+          <ul class="issues">
+            <li>双击启动的 TCC 条目仍需你一次 – / +</li>
+            <li>两台 Mac 物理联调（本机没有第二台）</li>
+            <li>Windows 版（没有 Windows 环境）</li>
+            <li>全量架构拆分、FEC/自适应码率、单元测试、传输加密</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <div class="brand small"><img src="assets/app-icon-64.png" alt=""><span>HGD Link<small>HGD 高清远控</small></span></div>
+    <p>免费 · 局域网直连 · 高清高帧率。Windows 版构建中。</p>
+    <p class="fine">本页为本地验收/下载站；公网部署需要域名/托管账号。所有性能数字来自本机实测。</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
