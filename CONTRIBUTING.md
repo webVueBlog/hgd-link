@@ -25,6 +25,21 @@ Be respectful, assume good intent, and keep discussions technical.
 
 Look for issues labeled **good first issue** or **help wanted**.
 
+## Start without hardware
+
+You do **not** need a second Mac to make a first contribution:
+
+- `cd app && swift test` runs 21 unit tests (protocol/auth/file/clipboard).
+- Video reassembly tests, injector release tests, protocol fixtures, English
+  site, accessibility labels, docs and redacted screenshots are all listed as
+  good first issues.
+- Windows protocol fixtures can be written and tested against a local macOS
+  host without a Windows machine.
+
+Pick one at [good first issues](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue),
+say hello in [Discussions](https://github.com/webVueBlog/hgd-link/discussions),
+and see [docs/LAUNCH.md](docs/LAUNCH.md) if you also want to help promote it.
+
 ## Development setup (macOS)
 
 Requirements: macOS 14+, Xcode command line tools, Swift 5.10+ (Swift 6.x
@@ -33,6 +48,7 @@ recommended).
 ```bash
 git clone https://github.com/webVueBlog/hgd-link.git
 cd hgd-link/app
+swift test
 swift build -c release
 ./build.sh
 ./install.sh

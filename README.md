@@ -11,6 +11,7 @@ macOS 版已可下载（v1.2.0）· Windows 版未构建，招募贡献者 · MI
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#快速开始macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)
+[![good first issues](https://img.shields.io/github/issues/webVueBlog/hgd-link/good%20first%20issue?color=2de1c2&label=good%20first%20issues)](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
@@ -74,6 +75,17 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 | ❌ 阻塞 | 3 | 双击启动 TCC 需一次系统设置 –/+；两台 Mac 实机缺硬件；Windows 版缺 Windows 环境 |
 
 **不造假打勾**：TCC 是 macOS 按代码签名识别的安全边界；两台 Mac 和 Windows 需要真实硬件/系统环境。相关事项已拆成公开 issue，欢迎有条件的贡献者认领。
+
+## 不用两台 Mac 也能贡献
+
+这个项目希望成为 **社区共同维护** 的远控工具，不是一个人的作品：
+
+- **不需要硬件**：`cd app && swift test` 跑 21 项单测；视频重组、输入释放、协议 fixtures、英文站点、无障碍标签都可以直接提交。
+- **有第二台 Mac**：双机验收、Intel/macOS 14–15、双屏、4K/120Hz、Wi-Fi 丢包，按 [验收表](docs/ACCEPTANCE.md) 报 PASS/FAIL。
+- **有 Windows**：从 [协议 fixtures](https://github.com/webVueBlog/hgd-link/issues/15) 开始，不需要先有完整 Windows 构建；没有真实测试前不发布安装包。
+- **会设计/文档**：脱敏截图/GIF、英文 UI、教程、FAQ；见 [good first issues](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)。
+
+先看 [CONTRIBUTING.md](CONTRIBUTING.md)、[讨论区](https://github.com/webVueBlog/hgd-link/discussions) 和 [推广计划](docs/LAUNCH.md)。所有讨论请遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 快速开始（macOS）
 

@@ -11,6 +11,7 @@ macOS build available · Windows host + client parity is planned, not built · M
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#quick-start-macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)
+[![good first issues](https://img.shields.io/github/issues/webVueBlog/hgd-link/good%20first%20issue?color=2de1c2&label=good%20first%20issues)](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
@@ -116,6 +117,25 @@ reported as **SKIP**, not pass, when the environment cannot exercise them.
 
 See [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) and the
 [acceptance page](https://webvueblog.github.io/hgd-link/#acceptance).
+
+## Contributors wanted (no second Mac required)
+
+HGD Link is meant to be community-maintained:
+
+- **No hardware needed**: `cd app && swift test` runs 21 tests; video
+  reassembly, injector release tests, protocol fixtures, English site and
+  accessibility labels are all directly contributable.
+- **Second Mac**: run the two-Mac acceptance matrix (Intel/Apple Silicon,
+  macOS 14–26, dual display, 4K/120 Hz, Wi-Fi loss) and report PASS/FAIL.
+- **Windows**: start with the [protocol fixtures](https://github.com/webVueBlog/hgd-link/issues/15);
+  no full Windows build is required for the first step, and no installer is
+  published until it is tested.
+- **Design/docs**: redacted screenshots/GIF, English UI, tutorials, FAQ.
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), the
+[discussions](https://github.com/webVueBlog/hgd-link/discussions),
+[good first issues](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)
+and the [launch plan](docs/LAUNCH.md).
 
 ## Quick start (macOS)
 
