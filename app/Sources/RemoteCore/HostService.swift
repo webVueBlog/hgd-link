@@ -715,6 +715,7 @@ public final class HostService {
         session.lastActivityAt = Date()
         switch message.type {
         case .input:
+            guard message.payload.count <= 32 else { return }
             if let event = RemoteInputEvent.decode(message.payload) {
                 injector?.handle(event)
             }
@@ -753,6 +754,7 @@ public final class HostService {
             log("控制端已准备好接收画面")
 
         case .ping:
+            guard message.payload.count == 8 else { return }
             var writer = ByteWriter()
             writer.raw(message.payload)
             session.connection.send(MessageChannel.frame(.pong, writer.data))
@@ -1167,7 +1169,8 @@ public final class HostService {
                     guard message.type == .fileHello else { connection.close(); return }
                     var reader = ByteReader(message.payload)
                     guard let token = reader.u64() else { connection.close(); return }
-                    guard token == session.fileToken else {
+                    guard connection.peerHost == session.connection.peerHost,
+                          token == session.fileToken else {
                         connection.close()
                         return
                     }
@@ -1192,6 +1195,7 @@ public final class HostService {
                     guard let self, let connection else { return }
                     self.pendingFileConnections.removeAll { $0 === connection }
                     if self.fileConnection === connection {
+                        self.fileReceiver?.cancelAll()
                         self.fileConnection = nil
                         self.fileChannel = nil
                     }
@@ -1235,7 +1239,8 @@ public final class HostService {
             log("开始接收文件 \(name)（\(size) 字节）")
             fileReceiver?.begin(id: id, name: name, size: size)
         case .fileChunk:
-            guard let (id, data) = TransferPayload.decodeChunk(message.payload) else { return }
+            guard let (id, data) = TransferPayload.decodeChunk(message.payload),
+                  data.count <= 128 * 1024 else { return }
             fileReceiver?.chunk(id: id, data: data)
         case .fileEnd:
             guard let id = TransferPayload.id(message.payload) else { return }

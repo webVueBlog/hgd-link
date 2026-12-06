@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.2.3 — 2026-12-06 (macOS)
+
+### Security / robustness
+
+- Reject out-of-range video PTS before `Int64` conversion (remote crash fix).
+- Gate client control messages on the authenticated handshake; a rogue host
+  cannot spoof notices/display/video state before the v2 host proof.
+- Require a 32-byte auth salt; 10 s client handshake timeout.
+- Video: 1400-byte chunk cap, 16 MiB frame cap, 32 MiB pending cap, forward
+  frame-ID window; audio: 1400-byte/384 KiB/4 MiB caps, 0.5 s age trim,
+  exact `frames * 8` payload check.
+- File: peer-IP binding for `fileHello`, 128 KiB chunk cap, partial cleanup on
+  file-channel close, bounded cancel set, control/bidi/newline filename strip.
+- Pong only echoes 8-byte payloads; input payload/key/button bounds.
+- `SecRandomCopyBytes` failure falls back to the system RNG instead of zeros.
+
+### Accessibility
+
+- Keyboard capture escape hatch **⌃⌘K**: release keyboard to the local app
+  (Tab can reach the toolbar), press again to resume; VoiceOver Control-Option
+  chords are never swallowed.
+- Form fields expose their visible labels; copy/paste connection controls have
+  labels/hints; toasts post accessibility announcements; log sheet closes with
+  Escape.
+
+### License / packaging
+
+- `build.sh` now fails closed if LICENSE or `THIRD_PARTY_NOTICES.txt` is missing
+  or empty, and verifies both are inside the bundle before signing.
+- Added `THIRD_PARTY_NOTICES.txt` (Apple frameworks, VideoToolbox codecs,
+  assets, Contributor Covenant attribution; not legal advice) to the repo,
+  app bundle and zip.
+- Added an app-local LICENSE; copyright string aligned to
+  “HGD Link contributors”.
+- Withdrew the v1.0.0/v1.1.0 public assets that did not include LICENSE; their
+  release notes remain historical and point to v1.2.3.
+
+### Verification
+
+- `swift test`: 22/22.
+- Installed v1.2.3 self-test: PASS, 23.5 s, 55 fps, RTT 0.4 ms, 0 dropped;
+  display switch SKIP on a single physical display.
+- Zip contains LICENSE + THIRD_PARTY_NOTICES; SHA-256 published.
+
 ## v1.2.2 — 2026-12-06 (macOS)
 
 ### Added

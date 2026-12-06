@@ -139,16 +139,24 @@ public enum Auth {
 
     public static func randomBytes(_ count: Int) -> Data {
         var data = Data(count: count)
-        _ = data.withUnsafeMutableBytes { ptr in
+        let status = data.withUnsafeMutableBytes { ptr in
             SecRandomCopyBytes(kSecRandomDefault, count, ptr.baseAddress!)
+        }
+        if status != errSecSuccess {
+            var generator = SystemRandomNumberGenerator()
+            data = Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
         }
         return data
     }
 
     public static func randomToken() -> UInt64 {
         var value: UInt64 = 0
-        _ = withUnsafeMutableBytes(of: &value) { ptr in
+        let status = withUnsafeMutableBytes(of: &value) { ptr in
             SecRandomCopyBytes(kSecRandomDefault, 8, ptr.baseAddress!)
+        }
+        if status != errSecSuccess {
+            var generator = SystemRandomNumberGenerator()
+            value = UInt64.random(in: .min ... .max, using: &generator)
         }
         return value
     }

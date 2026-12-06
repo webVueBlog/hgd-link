@@ -34,6 +34,7 @@ private struct PendingVideoFrame {
     var keyframe: Bool
     var pts: UInt64
     var received: Int
+    var bytes: Int
     let createdAt: Date
 }
 
@@ -41,6 +42,7 @@ private struct PendingAudioFrame {
     var chunks: [Data?]
     var frames: Int
     var received: Int
+    var bytes: Int
     let createdAt: Date
 }
 
@@ -95,8 +97,18 @@ public final class ClientService {
     private var negotiatedProtocolVersion: UInt16 = 1
     private enum HandshakeState { case idle, awaitingChallenge, awaitingAuthResult, authenticated }
     private var handshakeState: HandshakeState = .idle
+    private var handshakeTimeout: DispatchWorkItem?
     private var lastServerActivityAt = Date()
     private var lastRTT: Double = 0
+
+    private static let maxVideoChunkPayload = 1_400
+    private static let maxVideoFrameBytes = 16 * 1024 * 1024
+    private static let maxPendingVideoBytes = 32 * 1024 * 1024
+    private static let maxVideoForwardDelta: UInt32 = 256
+    private static let maxAudioChunkPayload = 1_400
+    private static let maxAudioFrameBytes = 384 * 1024
+    private static let maxPendingAudioBytes = 4 * 1024 * 1024
+    private static let maxAudioFrameAge: TimeInterval = 0.5
 
     private var connectionGeneration = 0
     private var reconnectAttempt = 0
@@ -253,6 +265,15 @@ public final class ClientService {
 
         connectionGeneration &+= 1
         let generation = connectionGeneration
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self,
+                  self.connectionGeneration == generation,
+                  self.handshakeState != .authenticated else { return }
+            self.fail("认证超时，请检查主机地址、防火墙和连接码", allowRetry: true)
+        }
+        handshakeTimeout?.cancel()
+        handshakeTimeout = deadline
+        controlQueue.asyncAfter(deadline: .now() + 10, execute: deadline)
 
         let video: UDPChannel
         let audio: UDPChannel
@@ -468,6 +489,16 @@ public final class ClientService {
 
     private func handleControlMessage(_ message: Message) {
         lastServerActivityAt = Date()
+        if handshakeState != .authenticated {
+            switch message.type {
+            case .authChallenge, .authResult:
+                break
+            default:
+                // A rogue host must not spoof UI/decoders before proving it
+                // knows the pairing code.
+                return
+            }
+        }
         switch message.type {
         case .authChallenge:
             guard handshakeState == .awaitingChallenge else {
@@ -479,6 +510,10 @@ public final class ClientService {
                   let name = reader.string(maxLength: 256),
                   let version = reader.u16() else {
                 fail("无法识别的认证请求")
+                return
+            }
+            guard salt.count == 32 else {
+                fail("主机认证数据无效")
                 return
             }
             // A v2 client must not silently downgrade: a rogue v1 host could
@@ -542,6 +577,8 @@ public final class ClientService {
             }
             pendingSalt = nil
             handshakeState = .authenticated
+            handshakeTimeout?.cancel()
+            handshakeTimeout = nil
             hostName = name
             hostAudioEnabled = audio
             hostClipboardEnabled = clipboard
@@ -790,6 +827,7 @@ public final class ClientService {
                         self?.controlQueue.async {
                             guard let self, let connection else { return }
                             if self.fileConnection === connection {
+                                self.fileReceiver.cancelAll()
                                 self.fileConnection = nil
                                 self.fileChannel = nil
                                 self.fileChannelReady = false
@@ -853,7 +891,8 @@ public final class ClientService {
             log("开始接收文件 \(name)")
             fileReceiver.begin(id: id, name: name, size: size)
         case .fileChunk:
-            guard let (id, data) = TransferPayload.decodeChunk(message.payload) else { return }
+            guard let (id, data) = TransferPayload.decodeChunk(message.payload),
+                  data.count <= 128 * 1024 else { return }
             fileReceiver.chunk(id: id, data: data)
         case .fileEnd:
             guard let id = TransferPayload.id(message.payload) else { return }
@@ -873,13 +912,15 @@ public final class ClientService {
         guard videoToken != 0,
               let (header, payload) = VideoPacketHeader.decode(data),
               header.token == videoToken else { return }
+        guard payload.count <= Self.maxVideoChunkPayload,
+              header.ptsMicros <= UInt64(Int64.max) else { return }
         guard header.chunkCount > 0, Int(header.chunkCount) <= 8_192 else { return }
         receivedBytes.add(UInt64(data.count))
 
         // Discard late chunks belonging to frames older than what we already decoded.
         if lastDeliveredFrameID != 0 {
             let delta = header.frameID &- lastDeliveredFrameID
-            if delta == 0 || delta > 0x7FFF_FFFF { return }
+            if delta == 0 || delta > Self.maxVideoForwardDelta { return }
         }
 
         if let existing = pendingVideo[header.frameID], existing.chunks.count != Int(header.chunkCount) {
@@ -894,14 +935,22 @@ public final class ClientService {
                 keyframe: header.keyframe,
                 pts: header.ptsMicros,
                 received: 0,
+                bytes: 0,
                 createdAt: Date()
             )
         }
         let index = Int(header.chunkIndex)
         guard index < frame.chunks.count else { return }
         if frame.chunks[index] == nil {
+            if frame.bytes + payload.count > Self.maxVideoFrameBytes {
+                pendingVideo.removeValue(forKey: header.frameID)
+                droppedFrames.add()
+                requestIDR()
+                return
+            }
             frame.chunks[index] = payload
             frame.received += 1
+            frame.bytes += payload.count
         }
         if frame.received == frame.chunks.count {
             pendingVideo.removeValue(forKey: header.frameID)
@@ -923,7 +972,7 @@ public final class ClientService {
         }
         if lastDeliveredFrameID != 0 {
             let delta = frameID &- lastDeliveredFrameID
-            if delta == 0 || delta > 0x7FFF_FFFF { return }
+            if delta == 0 || delta > Self.maxVideoForwardDelta { return }
             if delta > 1 {
                 // Whole frames were lost (not just fragments). Count the gap;
                 // a non-keyframe cannot repair the reference chain.
@@ -966,6 +1015,11 @@ public final class ClientService {
             guard let chunk else { return }
             totalSize += chunk.count
         }
+        guard frame.pts <= UInt64(Int64.max) else {
+            droppedFrames.add()
+            requestIDR()
+            return
+        }
         var data = Data(capacity: totalSize)
         for chunk in frame.chunks {
             if let chunk { data.append(chunk) }
@@ -987,6 +1041,16 @@ public final class ClientService {
             let sorted = pendingVideo.sorted { $0.value.createdAt < $1.value.createdAt }
             for entry in sorted.prefix(pendingVideo.count - 16) {
                 toRemove.append(entry.key)
+            }
+        }
+        let totalBytes = pendingVideo.values.reduce(0) { $0 + $1.bytes }
+        if totalBytes > Self.maxPendingVideoBytes {
+            let sorted = pendingVideo.sorted { $0.value.createdAt < $1.value.createdAt }
+            var running = totalBytes
+            for entry in sorted {
+                guard running > Self.maxPendingVideoBytes else { break }
+                toRemove.append(entry.key)
+                running -= entry.value.bytes
             }
         }
         if !toRemove.isEmpty {
@@ -1027,8 +1091,10 @@ public final class ClientService {
         guard audioToken != 0, audioEnabledOnAudioQueue,
               let (header, payload) = AudioPacketHeader.decode(data),
               header.token == audioToken else { return }
-        guard header.chunkCount > 0, header.chunkCount <= 256,
-              header.frames > 0, header.frames <= 48_000 else { return }
+        guard payload.count <= Self.maxAudioChunkPayload,
+              header.chunkCount > 0, header.chunkCount <= 256,
+              header.frames > 0, header.frames <= 48_000,
+              Int(header.frames) * 8 <= Self.maxAudioFrameBytes else { return }
         if lastDeliveredAudioSeq != 0 {
             let delta = header.seq &- lastDeliveredAudioSeq
             if delta == 0 || delta > 0x7FFF_FFFF { return }
@@ -1045,14 +1111,20 @@ public final class ClientService {
                 chunks: [Data?](repeating: nil, count: Int(header.chunkCount)),
                 frames: Int(header.frames),
                 received: 0,
+                bytes: 0,
                 createdAt: Date()
             )
         }
         let index = Int(header.chunkIndex)
         guard index < frame.chunks.count else { return }
         if frame.chunks[index] == nil {
+            if frame.bytes + payload.count > Self.maxAudioFrameBytes {
+                pendingAudio.removeValue(forKey: key)
+                return
+            }
             frame.chunks[index] = payload
             frame.received += 1
+            frame.bytes += payload.count
         }
         if frame.received == frame.chunks.count {
             pendingAudio.removeValue(forKey: key)
@@ -1060,6 +1132,7 @@ public final class ClientService {
             guard ordered.count == frame.chunks.count else { return }
             var audioData = Data(capacity: ordered.reduce(0) { $0 + $1.count })
             for chunk in ordered { audioData.append(chunk) }
+            guard audioData.count == frame.frames * 8 else { return }
             lastDeliveredAudioSeq = header.seq
             audioFrames.add()
             ensureAudioPlayer()
@@ -1067,12 +1140,25 @@ public final class ClientService {
         } else {
             pendingAudio[key] = frame
         }
+        let now = Date()
         if pendingAudio.count > 32 {
             let sorted = pendingAudio.sorted { $0.value.createdAt < $1.value.createdAt }
             for entry in sorted.prefix(pendingAudio.count - 16) {
                 pendingAudio.removeValue(forKey: entry.key)
             }
         }
+        let totalBytes = pendingAudio.values.reduce(0) { $0 + $1.bytes }
+        if totalBytes > Self.maxPendingAudioBytes {
+            let sorted = pendingAudio.sorted { $0.value.createdAt < $1.value.createdAt }
+            var running = totalBytes
+            for entry in sorted {
+                guard running > Self.maxPendingAudioBytes else { break }
+                pendingAudio.removeValue(forKey: entry.key)
+                running -= entry.value.bytes
+            }
+        }
+        let stale = pendingAudio.filter { now.timeIntervalSince($0.value.createdAt) > Self.maxAudioFrameAge }
+        for key in stale.keys { pendingAudio.removeValue(forKey: key) }
     }
 
     private func ensureAudioPlayer() {
@@ -1138,6 +1224,9 @@ public final class ClientService {
 
     private func teardownConnections() {
         connectionGeneration &+= 1
+        handshakeTimeout?.cancel()
+        handshakeTimeout = nil
+        handshakeState = .idle
         stopVideoTrimTimer()
         pingTimer?.cancel(); pingTimer = nil
         statsTimer?.cancel(); statsTimer = nil

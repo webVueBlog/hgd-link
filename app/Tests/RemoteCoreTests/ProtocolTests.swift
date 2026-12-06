@@ -234,6 +234,23 @@ final class FileReceiverTests: XCTestCase {
         XCTAssertTrue(leftovers.isEmpty, "partial file must be removed: \(leftovers)")
     }
 
+    func testBidiAndControlCharactersAreRemovedFromFileName() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let receiver = FileReceiver(destination: directory)
+        let completed = expectation(description: "completed")
+        var completedURL: URL?
+        receiver.onCompleted = { _, url in
+            completedURL = url
+            completed.fulfill()
+        }
+        receiver.begin(id: 4, name: "evil\u{202E}fdp\nexe", size: 4)
+        receiver.chunk(id: 4, data: Data("test".utf8))
+        receiver.end(id: 4)
+        wait(for: [completed], timeout: 2)
+        XCTAssertEqual(completedURL?.lastPathComponent, "evilfdpexe")
+    }
+
     func testDeclaredSizeOverflowIsRejected() {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

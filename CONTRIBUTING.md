@@ -29,7 +29,7 @@ Look for issues labeled **good first issue** or **help wanted**.
 
 You do **not** need a second Mac to make a first contribution:
 
-- `cd app && swift test` runs 21 unit tests (protocol/auth/file/clipboard).
+- `cd app && swift test` runs 22 unit tests (protocol/auth/file/clipboard).
 - Video reassembly tests, injector release tests, protocol fixtures, English
   site, accessibility labels, docs and redacted screenshots are all listed as
   good first issues.
@@ -89,7 +89,7 @@ docs/ci/README.md to enable it.
 4. Run `swift build -c release` and, if the change touches input/video/audio/
    files/clipboard, run `--self-test` on a machine with TCC permissions.
 5. Update README/docs and the acceptance table when behavior changes.
-6. Add a test where practical. The test target exists (21 tests); expand the
+6. Add a test where practical. The test target exists (22 tests); expand the
    protocol/file/clipboard coverage and add reassembly/injector tests.
 7. **Do not commit** connection codes, IP addresses, hostnames, user names,
    screen recordings, or personal logs. Redact screenshots.

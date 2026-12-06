@@ -402,6 +402,7 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
 
     func showToast(_ message: String) {
         toast = message
+        AccessibilityNotification.Announcement(message).post()
         toastWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
             withAnimation(.easeOut(duration: 0.2)) { self?.toast = nil }
@@ -667,6 +668,7 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
 
     func showToast(_ message: String) {
         toast = message
+        AccessibilityNotification.Announcement(message).post()
         toastWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
             withAnimation(.easeOut(duration: 0.2)) { self?.toast = nil }

@@ -128,6 +128,8 @@ final class InputCaptureView: NSView {
     var onDisconnectHotkey: (() -> Void)?
     var onEscape: (() -> Void)?
     var onMouseActivity: (() -> Void)?
+    var onKeyboardCaptureChanged: ((Bool) -> Void)?
+    private var keyboardCaptureEnabled = true
 
     var videoPixelSize: CGSize = .zero {
         didSet {
@@ -585,6 +587,24 @@ final class InputCaptureView: NSView {
 
     private func handleKeyEvent(_ event: NSEvent) -> NSEvent? {
         guard let window, window.isVisible, event.window === window else { return event }
+
+        // Never swallow VoiceOver's Control-Option chords locally.
+        if NSWorkspace.shared.isVoiceOverEnabled,
+           event.modifierFlags.contains([.control, .option]) {
+            return event
+        }
+
+        // Local escape hatch from remote keyboard capture: Control-Command-K.
+        if event.type == .keyDown,
+           event.keyCode == 40,
+           event.modifierFlags.contains([.control, .command]) {
+            keyboardCaptureEnabled.toggle()
+            if !keyboardCaptureEnabled { releaseRemoteInput() }
+            onKeyboardCaptureChanged?(keyboardCaptureEnabled)
+            return nil
+        }
+        guard keyboardCaptureEnabled else { return event }
+
         switch event.type {
         case .keyDown:
             if event.keyCode == 12,
@@ -663,6 +683,7 @@ struct InputCaptureRepresentable: NSViewRepresentable {
     let videoSize: CGSize
     let displayPixelWidth: CGFloat
     var onActivity: (() -> Void)? = nil
+    var onKeyboardCaptureChanged: ((Bool) -> Void)? = nil
 
     func makeNSView(context: Context) -> InputCaptureView {
         let view = InputCaptureView(frame: .zero)
@@ -684,6 +705,7 @@ struct InputCaptureRepresentable: NSViewRepresentable {
         view.relativeMode = model.relativeMouse
         view.showsCursor = model.isConnected
         view.onMouseActivity = onActivity
+        view.onKeyboardCaptureChanged = onKeyboardCaptureChanged
         view.onEvent = { [weak model] event in
             model?.sendInput(event)
         }

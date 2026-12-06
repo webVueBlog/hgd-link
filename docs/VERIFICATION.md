@@ -23,18 +23,18 @@ Screen Recording + Accessibility for the terminal/app.
 
 ## Last automated run
 
-Environment: Apple M1 Pro / 16 GB / macOS 26.6, HGD Link 1.2.2.
+Environment: Apple M1 Pro / 16 GB / macOS 26.6, HGD Link 1.2.3.
 
 ```
-== Result: 18 passed, 0 failed, 2 skipped (default)
-== Result: 19 passed, 0 failed, 1 skipped (with --self-test) ==
+== Result: 19 passed, 0 failed, 2 skipped (default)
+== Result: 20 passed, 0 failed, 1 skipped (with --self-test) ==
 ```
 
 | Check | Result |
 | --- | --- |
-| `swift test` (protocol/auth/file/clipboard/encode credit) | ✅ 21/21 |
+| `swift test` (protocol/auth/file/clipboard/encode credit) | ✅ 22/22 |
 | `swift build -c release` | ✅ |
-| App version / site / README / zip / changelog consistency | ✅ 1.2.2 |
+| App version / site / README / zip / changelog consistency | ✅ 1.2.3 |
 | Zip contains LICENSE; no `__MACOSX` | ✅ |
 | SHA-256 file matches zip | ✅ |
 | No Windows binary download link | ✅ |
@@ -44,11 +44,11 @@ Environment: Apple M1 Pro / 16 GB / macOS 26.6, HGD Link 1.2.2.
 | Encoder benchmark | ⏭️ use `--encoder-bench` |
 | Headless self-test | ⏭️ use `--self-test` (TCC) |
 
-The optional self-test was run manually on the installed 1.2.2 build:
+The optional self-test was run manually on the installed 1.2.3 build:
 
 ```
-SELFTEST >>> PASS (23.8s)
-perf: 38 fps, 2.7 Mbps, RTT 0.0 ms, dropped 0
+SELFTEST >>> PASS (23.5s)
+perf: 55 fps, 0.4 Mbps, RTT 0.4 ms, dropped 0
 display switch SKIP: only one physical display
 ```
 
@@ -56,9 +56,9 @@ display switch SKIP: only one physical display
 
 | Area | Evidence | Status |
 | --- | --- | --- |
-| Unit/protocol tests | 21 XCTest cases | ✅ |
+| Unit/protocol tests | 22 XCTest cases | ✅ |
 | Release build | `swift build -c release` | ✅ |
-| macOS download/zip/SHA | release v1.2.2; site 200; digest matched | ✅ |
+| macOS download/zip/SHA | release v1.2.3; site 200; digest matched | ✅ |
 | Version consistency | app/site/README/zip/changelog | ✅ |
 | Site local links | script | ✅ |
 | Host code at rest | UserDefaults key absent; Keychain item exists | ✅ |

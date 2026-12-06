@@ -1,6 +1,6 @@
 # Open-source readiness
 
-This is a maintainer self-assessment of HGD Link v1.2.2, reviewed with the
+This is a maintainer self-assessment of HGD Link v1.2.3, reviewed with the
 project's read-only agents. It is not a certification, a security audit, or a
 legal opinion. The goal is to answer one question honestly:
 
@@ -27,11 +27,11 @@ measured; “gap” means it is not done.
 
 | Category | Score | Evidence | Gap |
 | --- | ---: | --- | --- |
-| License / legal | 5 | MIT; no third-party SPM dependencies; Apple frameworks only | Codec/patent and Apple distribution terms need a human/legal review |
+| License / legal | 3.5 | MIT source; LICENSE + THIRD_PARTY_NOTICES in repo/app/zip; no SPM dependencies | Codec/patent, Apple distribution, export and copyright need human/legal review |
 | README / docs | 4 | Chinese README, English README, architecture, protocol, build, FAQ, acceptance, Windows plan, roadmap | No app screenshots/GIF; English UI still missing |
-| Tests | 4 | 21 unit tests + headless self-test + encoder bench; non-zero exit on failure | No CI gate, no coverage target, no two-Mac/4K matrix |
+| Tests | 4 | 22 unit tests + headless self-test + encoder bench; non-zero exit on failure | No CI gate, no coverage target, no two-Mac/4K matrix |
 | CI / release automation | 1.5 | Prepared macOS workflow in `docs/ci/`; local test/build logs | Workflow is **not enabled**; no notarized release; no automated site link check |
-| Security | 2.5 | 125-bit code, v2 host proof, per-channel tokens, Keychain host code, file caps/quarantine, Secure Input fail-closed | No encryption, no host approval/trusted devices, silent takeover, no per-file consent/SHA-256, no fuzzing |
+| Security | 3 | 125-bit code, v2 host proof, per-channel tokens, Keychain host code, file caps/quarantine; v1.2.3 PTS/pre-auth/caps/timeout/file-peer/RNG hardening | No encryption, no host approval/trusted devices, silent takeover, no per-file consent/SHA-256, no fuzzing |
 | Performance | 4 | Measured 4.7 MP/60 at 49–57 fps; 120 fps encode path; low RTT; encode credit; IDR age limit | No FEC/adaptive bitrate, 4K preset unproven, file/clipboard still on control queue |
 | Architecture | 2.5 | `RemoteCore`/`HGDRemote` split, shared pointer dispatcher, protocol types | `HostService`/`ClientService` monoliths, duplicated geometry/handshake/reassembly, compiler warnings |
 | Product / UX | 3.5 | Saved devices, unattended login/auto-start, continuous reconnect, `.local` hostname, clipboard privacy | No discovery, host approval/trusted devices, file consent, Wake-on-LAN; one-Mac limitations |
@@ -57,7 +57,7 @@ product.
 | Auth / security layer | **No, 2/5 as a reference** | v2 host proof/per-channel tokens are better, but the transport is still plaintext and there is no host approval; use a reviewed PAKE/TLS design for a production remote-access layer |
 | `HostService` / `ClientService` | **Yes, 2.5/5** | Working but too large; publish as an example, not as the target architecture |
 | UI (SwiftUI/AppKit) | **Yes, 2.5/5** | Functional; Chinese-only and not accessibility-audited |
-| Tests / self-test | **Yes, 3.5/5** | 21 tests + a headless self-test with real SKIP semantics; needs CI and reassembly/injector tests |
+| Tests / self-test | **Yes, 3.5/5** | 22 tests + a headless self-test with real SKIP semantics; needs CI and reassembly/injector tests |
 | Docs / agents | **Yes, 4.5/5** | Strongest part of the project; honest limitations and repeatable review roles |
 | Site / promotion | **Yes, 4/5** | Honest download/acceptance page; no Windows fake |
 | Windows port | **Not yet, 0/5** | Only a plan; do not publish a download until it builds and is tested |
@@ -66,28 +66,28 @@ product.
 
 ### P0 — security and trust (blocks any public-network recommendation)
 
-1. **Replace the 6-digit code with a high-entropy pairing flow.** v1.2.2 ships
+1. **Replace the 6-digit code with a high-entropy pairing flow.** v1.2.3 ships
    a 125-bit grouped code and rotates legacy codes; a reviewed PAKE
    (SPAKE2/OPAQUE) or TLS-PSK-without-offline-oracle is still preferred.
 2. **Encrypt the transport.** TLS 1.3 or Noise with pinned keys for control,
    file, and media; do not ship “HMAC only” as the security story.
-3. **Authenticate the host to the client.** v1.2.2 adds a v2 host proof and
+3. **Authenticate the host to the client.** v1.2.3 adds a v2 host proof and
    rejects a silent v1 downgrade; host-key pinning/identity changes still need
    a pairing design.
-4. **Separate tokens per channel** (control/video/audio/file). v1.2.2 separates
+4. **Separate tokens per channel** (control/video/audio/file). v1.2.3 separates
    video/audio/file; a control-path sniffer can still read all tokens because
    the transport is plaintext.
 5. **Host approval / trusted devices.** A new device must be approved on the
    host, with a visible “who is connected” state; no silent takeover.
-6. **File consent + quota + hash.** v1.2.2 has a host toggle, 8 GB/concurrency
+6. **File consent + quota + hash.** v1.2.3 has a host toggle, 8 GB/concurrency
    caps, declared-size enforcement, O_EXCL and quarantine; per-file consent and
    a SHA-256 wire field are still missing.
 7. **Pre-auth caps and timeouts** for connections, pending files, reassembly,
-   and control frames. v1.2.2 caps pending file connections; add fuzz tests.
-8. **Host code storage and Secure Input.** v1.2.2 moves the host code to the
+   and control frames. v1.2.3 caps pending file connections; add fuzz tests.
+8. **Host code storage and Secure Input.** v1.2.3 moves the host code to the
    Keychain and fails Secure Input closed; keep testing OS behavior.
 9. Add a negative-test suite: malformed frames, path traversal, token reuse,
-   oversized metadata, unauthenticated floods. v1.2.2 adds file/auth/protocol
+   oversized metadata, unauthenticated floods. v1.2.3 adds file/auth/protocol
    tests; reassembly and fake-host transcripts are still missing.
 
 ### P0/P1 — engineering quality
@@ -97,12 +97,12 @@ product.
     check, and a release job.
 11. **Stable signing + notarization** so TCC survives updates and Gatekeeper
     does not require **System Settings → Open Anyway**.
-12. **Fix compiler warnings** and add a warnings-as-errors job. (v1.2.2 makes a
+12. **Fix compiler warnings** and add a warnings-as-errors job. (v1.2.3 makes a
     clean local build; the `@unchecked Sendable` callbacks still need ownership
     fixes.)
 13. **Split `HostService`/`ClientService`** into session/video/audio/file/input
     coordinators; add tests around each boundary.
-14. **Reassembly buffer reuse** and the remaining hot-path copies; v1.2.2 adds
+14. **Reassembly buffer reuse** and the remaining hot-path copies; v1.2.3 adds
     the capture→encode credit gate but not the extract/test step.
 15. **FEC/selective retransmission + adaptive bitrate** from loss/RTT; measure
     on Wi-Fi, not only loopback.

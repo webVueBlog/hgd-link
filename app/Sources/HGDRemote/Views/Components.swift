@@ -284,6 +284,7 @@ struct FormField: View {
             Text(label)
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Group {
                 if secure {
                     SecureField(placeholder, text: $text)
@@ -291,6 +292,7 @@ struct FormField: View {
                     TextField(placeholder, text: $text)
                 }
             }
+                .accessibilityLabel(Text(label))
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .padding(.horizontal, 10)
@@ -311,6 +313,8 @@ struct FormField: View {
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(Theme.accent)
                             .padding(.trailing, 10)
+                            .accessibilityLabel("粘贴连接信息")
+                            .accessibilityHint("从剪贴板填入地址、端口和连接码")
                     }
                 }
                 .frame(width: width)

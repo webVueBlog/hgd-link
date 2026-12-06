@@ -51,7 +51,7 @@ echo
 
 echo "[1/6] Unit tests"
 (cd app && swift test 2>&1 | tail -3) || bad "swift test"
-if (cd app && swift test >/dev/null 2>&1); then ok "21 protocol/file/clipboard tests"; else bad "swift test"; fi
+if (cd app && swift test >/dev/null 2>&1); then ok "22 protocol/file/clipboard tests"; else bad "swift test"; fi
 
 echo "[2/6] Release build"
 if (cd app && swift build -c release >/dev/null 2>&1); then ok "release build"; else bad "release build"; fi
@@ -80,6 +80,7 @@ check "changelog has version" grep -q "## v$APP_VERSION" CHANGELOG.md
 echo "[4/6] Release artifact"
 if [ -n "$ZIP" ]; then
     check "zip has LICENSE" sh -c "unzip -l '$ZIP' | LC_ALL=C grep -a -q 'Contents/Resources/LICENSE'"
+    check "zip has THIRD_PARTY_NOTICES" sh -c "unzip -l '$ZIP' | LC_ALL=C grep -a -q 'Contents/Resources/THIRD_PARTY_NOTICES.txt'"
     check_not "zip has no __MACOSX" sh -c "unzip -l '$ZIP' | LC_ALL=C grep -a -q '__MACOSX'"
     check "SHA256SUMS exists" test -f downloads/SHA256SUMS
     if [ -f downloads/SHA256SUMS ]; then

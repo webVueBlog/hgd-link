@@ -294,6 +294,7 @@ struct ClientPane: View {
                     .buttonStyle(.plain)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .keyboardShortcut(.cancelAction)
             }
             ScrollView {
                 Text(model.logs.suffix(200).joined(separator: "\n"))
@@ -428,7 +429,14 @@ struct ClientPane: View {
                 model: model,
                 videoSize: model.videoSize,
                 displayPixelWidth: CGFloat(model.activeDisplay?.pixelWidth ?? 0),
-                onActivity: { mouseActivityDetected() }
+                onActivity: { mouseActivityDetected() },
+                onKeyboardCaptureChanged: { captured in
+                    model.showToast(captured
+                        ? "键盘已交给远程；⌃⌘K 可释放给本机"
+                        : "键盘已释放给本机；Tab 可切到工具栏，⌃⌘K 恢复")
+                    showChrome = true
+                    scheduleChromeHide()
+                }
             )
 
         }

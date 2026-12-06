@@ -30,12 +30,12 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIdentifier</key><string>com.hgd.remote</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.2.2</string>
-    <key>CFBundleVersion</key><string>5</string>
+    <key>CFBundleShortVersionString</key><string>1.2.3</string>
+    <key>CFBundleVersion</key><string>6</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
-    <key>NSHumanReadableCopyright</key><string>HGD Remote</string>
+    <key>NSHumanReadableCopyright</key><string>HGD Link contributors</string>
     <key>NSLocalNetworkUsageDescription</key><string>用于在同一局域网内建立远程控制连接。</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 </dict>
@@ -48,15 +48,32 @@ if [ -f Resources/AppIcon.icns ]; then
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP_DIR/Contents/Info.plist" >/dev/null
 fi
 
-# MIT requires the license notice to accompany binary copies.
+# MIT requires the license notice to accompany binary copies. Fail closed:
+# never produce a distributable app without LICENSE and notices.
+LICENSE_SOURCE=""
 for license in LICENSE ../LICENSE; do
     if [ -f "$license" ]; then
         cp "$license" "$APP_DIR/Contents/Resources/LICENSE"
+        LICENSE_SOURCE="$license"
         break
     fi
 done
-if [ -f THIRD_PARTY_NOTICES.txt ]; then
-    cp THIRD_PARTY_NOTICES.txt "$APP_DIR/Contents/Resources/THIRD_PARTY_NOTICES.txt"
+if [ -z "$LICENSE_SOURCE" ] || [ ! -s "$APP_DIR/Contents/Resources/LICENSE" ]; then
+    echo "error: LICENSE not found or empty; refusing to build" >&2
+    exit 1
+fi
+
+NOTICES_SOURCE=""
+for notices in THIRD_PARTY_NOTICES.txt ../THIRD_PARTY_NOTICES.txt; do
+    if [ -f "$notices" ]; then
+        cp "$notices" "$APP_DIR/Contents/Resources/THIRD_PARTY_NOTICES.txt"
+        NOTICES_SOURCE="$notices"
+        break
+    fi
+done
+if [ -z "$NOTICES_SOURCE" ] || [ ! -s "$APP_DIR/Contents/Resources/THIRD_PARTY_NOTICES.txt" ]; then
+    echo "error: THIRD_PARTY_NOTICES.txt not found or empty; refusing to build" >&2
+    exit 1
 fi
 
 if ! codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_DIR"; then

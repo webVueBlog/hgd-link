@@ -113,7 +113,7 @@ milestones. A Windows build is a separate implementation, not a compiler flag.
 
 ## v1.2.0 additions
 
-- `./build.sh` runs `swift test` (21 tests) before the release build, copies
+- `./build.sh` runs `swift test` (22 tests) before the release build, copies
   LICENSE into the app, and fails if codesign fails.
 - 125-bit grouped pairing code; legacy 6-digit codes rotate on first launch.
 - v2 host proof; the client rejects a v1 downgrade. Host still accepts v1 clients.
@@ -127,7 +127,7 @@ milestones. A Windows build is a separate implementation, not a compiler flag.
 - Self-test exits non-zero on failure; Secure Input and single-display switch
   are reported as SKIP, not PASS.
 
-## v1.2.2 additions
+## v1.2.3 additions
 
 - Host “复制诊断信息” with version/OS/permissions/state/ports, no code/IP.
 - Client diagnostic log sheet with copy and a redaction warning.

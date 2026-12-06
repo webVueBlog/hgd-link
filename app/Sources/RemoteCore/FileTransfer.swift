@@ -229,6 +229,13 @@ public final class FileReceiver {
         var base = (name as NSString).lastPathComponent
         base = base.replacingOccurrences(of: "/", with: "_")
         base = base.replacingOccurrences(of: ":", with: "_")
+        var forbidden = CharacterSet.controlCharacters
+        forbidden.insert(charactersIn: "\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2066}\u{2067}\u{2068}\u{2069}")
+        var cleaned = ""
+        for scalar in base.unicodeScalars where !forbidden.contains(scalar) {
+            cleaned.unicodeScalars.append(scalar)
+        }
+        base = cleaned
         if base.isEmpty || base == "." || base == ".." { base = "未命名文件" }
         // File-name limits are in UTF-8 bytes, not Characters. A 240-char CJK
         // name would exceed 255 bytes and fail to create.
@@ -294,7 +301,9 @@ public final class FileSender {
 
     public func cancel(id: UInt32) {
         cancelLock.lock()
-        cancelledIDs.insert(id)
+        if cancelledIDs.count < 1_024 {
+            cancelledIDs.insert(id)
+        }
         cancelLock.unlock()
     }
 

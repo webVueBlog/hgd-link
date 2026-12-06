@@ -86,6 +86,7 @@ public final class InputInjector {
             case .scroll(let dx, let dy):
                 self.postScroll(dx: dx, dy: dy)
             case .key(let keyCode, let down, let flagsByte):
+                guard keyCode <= 127 else { return }
                 guard !Self.isSecureInputActive() else {
                     self.releaseAllLocked()
                     self.onSecureInputBlocked?()
@@ -207,7 +208,7 @@ public final class InputInjector {
     }
 
     private func postButton(button: UInt8, down: Bool, clickCount: UInt8 = 1) {
-        guard let source = resolveEventSource() else { return }
+        guard button <= 2, let source = resolveEventSource() else { return }
         let type: CGEventType
         let mouseButton: CGMouseButton
         switch button {

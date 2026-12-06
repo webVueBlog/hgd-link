@@ -218,6 +218,7 @@ struct HostPane: View {
                     }
                     .buttonStyle(.plain)
                     .help("复制连接码")
+                    .accessibilityLabel("复制连接码")
                     Button {
                         passwordVisible.toggle()
                     } label: {
@@ -227,6 +228,7 @@ struct HostPane: View {
                     }
                     .buttonStyle(.plain)
                     .help(passwordVisible ? "隐藏" : "显示")
+                    .accessibilityLabel(passwordVisible ? "隐藏连接码" : "显示连接码")
                     Button {
                         showRefreshConfirmation = true
                     } label: {
@@ -236,9 +238,13 @@ struct HostPane: View {
                     }
                     .buttonStyle(.plain)
                     .help("刷新连接码")
+                    .accessibilityLabel("刷新连接码")
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    model.copy(model.password, concealed: true)
+                }
+                .accessibilityAction(named: "复制连接码") {
                     model.copy(model.password, concealed: true)
                 }
 
@@ -251,6 +257,8 @@ struct HostPane: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
+                    .accessibilityLabel("复制连接信息")
+                    .accessibilityHint("包含地址、端口和连接码；控制端点粘贴即可")
                     Spacer()
                     Text("控制端点「粘贴」即可填入")
                         .font(.system(size: 9))
