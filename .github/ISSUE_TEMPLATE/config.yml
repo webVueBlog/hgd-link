@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Project site / acceptance
+    url: https://webvueblog.github.io/hgd-link/
+    about: Features, performance, 20-item acceptance dashboard, macOS download
+  - name: Windows port plan
+    url: https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md
+    about: API mapping, milestones, test matrix, contribution guide
+  - name: Discussions
+    url: https://github.com/webVueBlog/hgd-link/discussions
+    about: Questions, ideas, show your setup

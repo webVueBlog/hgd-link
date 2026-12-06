@@ -8,6 +8,16 @@
   <link rel="icon" href="assets/app-icon-64.png">
   <link rel="apple-touch-icon" href="assets/app-icon-256.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="canonical" href="https://webvueblog.github.io/hgd-link/">
+  <meta property="og:title" content="HGD Link · 免费高清远控">
+  <meta property="og:description" content="免费、局域网直连、4K/60 与 120fps 链路的开源远程桌面。macOS 已可下载，Windows 主机+客户端完整对等移植中。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://webvueblog.github.io/hgd-link/">
+  <meta property="og:image" content="https://webvueblog.github.io/hgd-link/assets/social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HGD Link · 免费高清远控">
+  <meta name="twitter:description" content="免费开源的局域网远控：macOS 4K/60、120fps 链路；Windows 版招募贡献者。">
+  <meta name="twitter:image" content="https://webvueblog.github.io/hgd-link/assets/social-card.png">
 </head>
 <body id="top">
   <div class="noise"></div>
@@ -22,6 +32,7 @@
       <a href="#acceptance">验收</a>
       <a href="#architecture">架构</a>
       <a href="#windows">Windows</a>
+      <a href="https://github.com/webVueBlog/hgd-link" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
     <a class="btn btn-small" href="#download">下载</a>
   </header>
@@ -139,6 +150,7 @@
         <div class="kicker">ACCEPTANCE</div>
         <h2>逐项验收，打勾打叉。</h2>
         <p>通过 = 有自测或实机证据；部分 = 能力有，但受硬件/环境限制；阻塞 = 需要外部条件。没有“假装通过”。</p>
+        <p class="fine"><a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ACCEPTANCE.md">在 GitHub 查看验收记录 →</a></p>
       </div>
       <div class="legend reveal">
         <span><i class="pill ok">✅ 通过</i> 有证据</span>
@@ -271,6 +283,7 @@
           </ul>
           <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.0.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
           <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包功能与验收页一致。</p>
+          <p class="fine"><a class="text-link" href="https://github.com/webVueBlog/hgd-link/releases/latest">GitHub Release / 源码 →</a></p>
         </article>
         <article class="card download-card disabled reveal">
           <div class="download-top">
@@ -287,6 +300,7 @@
           </ul>
           <button class="btn btn-wide" disabled>Windows 版构建中</button>
           <p class="fine">不提供假下载、空壳安装包或“看起来能装”的占位文件。</p>
+          <a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md">查看 Windows 完整对等移植计划 →</a>
         </article>
       </div>
       <div class="install reveal">
@@ -348,7 +362,14 @@
   <footer class="site-footer wrap">
     <div class="brand small"><img src="assets/app-icon-64.png" alt=""><span>HGD Link<small>HGD 高清远控</small></span></div>
     <p>免费 · 局域网直连 · 高清高帧率。Windows 版构建中。</p>
-    <p class="fine">本页为本地验收/下载站；公网部署需要域名/托管账号。所有性能数字来自本机实测。</p>
+    <div class="footer-links">
+      <a href="https://github.com/webVueBlog/hgd-link" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">架构</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md" target="_blank" rel="noopener">Windows 计划</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ACCEPTANCE.md" target="_blank" rel="noopener">验收</a>
+      <a href="https://github.com/webVueBlog/hgd-link/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+    </div>
+    <p class="fine">站点部署在 GitHub Pages · 源码 MIT · 所有性能数字来自本机实测。</p>
   </footer>
 
   <script src="app.js"></script>

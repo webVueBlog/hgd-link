@@ -1,0 +1,50 @@
+name: Windows port contribution
+description: Offer Windows hardware/testing or claim a Windows milestone
+title: "[Windows]: "
+labels: ["windows", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Windows is a separate implementation (DXGI / Media Foundation / WASAPI / SendInput), not a compiler flag. Read docs/WINDOWS.md first. Do not claim a milestone without building and testing on Windows.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: What can you work on?
+      options:
+        - Protocol client skeleton
+        - Video decode / render (MF + D3D11)
+        - Input capture / SendInput
+        - Audio (WASAPI playback / loopback)
+        - Files / clipboard
+        - DXGI capture + MF encode (Windows host)
+        - Installer / packaging / signing
+        - Test matrix / QA
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / hardware
+      placeholder: "e.g. Windows 11 24H2, RTX 4070, x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: test
+    attributes:
+      label: Can you test both directions?
+      options:
+        - "Yes: Windows → macOS and macOS → Windows"
+        - "Windows client only (macOS host)"
+        - "Windows host only (macOS client)"
+        - "Build only; no second machine"
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan / questions
+      placeholder: What do you want to start with? Any blockers (VS/SDK, VM, code signing)?
+    validations:
+      required: true

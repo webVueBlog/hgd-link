@@ -1,0 +1,574 @@
+import Foundation
+import SwiftUI
+import AppKit
+import CoreMedia
+import RemoteCore
+
+final class ClientUIState: ObservableObject {
+    static let shared = ClientUIState()
+    @Published var hideHeader = false
+}
+
+// MARK: - Host
+
+final class HostViewModel: ObservableObject, HostServiceDelegate {
+    static let shared = HostViewModel()
+
+    @Published var state: HostState = .stopped
+    @Published var stats = HostStats()
+    @Published var displays: [DisplayInfo] = []
+    @Published var logs: [String] = []
+    @Published var quality: QualityPreset = .high
+    @Published var fps: Int = 60
+    @Published var codecPreference: CodecPreference = .automatic
+    @Published var audioEnabled = true
+    @Published var clipboardEnabled = true
+    @Published var password = ""
+    @Published var addresses: [String] = []
+    @Published var hasScreenPermission = false
+    @Published var hasAXPermission = false
+    @Published var transfers: [TransferProgress] = []
+    @Published var toast: String?
+
+    let service: HostService
+    private var toastWorkItem: DispatchWorkItem?
+    private var permissionTimer: Timer?
+
+    init(service: HostService = HostService()) {
+        self.service = service
+        self.service.delegate = self
+        password = service.currentPassword
+        addresses = service.localAddresses
+        displays = DisplayInfo.queryAll()
+        refreshPermissions()
+        startPermissionPolling()
+    }
+
+    deinit {
+        permissionTimer?.invalidate()
+    }
+
+    var isRunning: Bool {
+        switch state {
+        case .waiting, .connected: return true
+        default: return false
+        }
+    }
+
+    var isConnected: Bool {
+        if case .connected = state { return true }
+        return false
+    }
+
+    var statusTitle: String {
+        switch state {
+        case .stopped: return "未启动"
+        case .starting: return "正在启动…"
+        case .waiting: return "等待连接"
+        case .connected(let client): return "已连接 · \(client)"
+        case .failed: return "启动失败"
+        }
+    }
+
+    var statusDetail: String {
+        switch state {
+        case .stopped: return "启动后，控制端输入下方地址与连接码即可控制这台 Mac。"
+        case .starting: return "正在打开网络监听与采集器…"
+        case .waiting: return "保持本机唤醒，确保与控制端处于同一局域网。"
+        case .connected: return "画面正在以硬件编码实时传输。"
+        case .failed(let message): return message
+        }
+    }
+
+    var primaryAddress: String {
+        addresses.first(where: { !$0.hasPrefix("169.254.") }) ?? addresses.first ?? "127.0.0.1"
+    }
+
+    var statusColor: Color {
+        switch state {
+        case .connected: return .green
+        case .waiting: return Color(red: 0.35, green: 0.62, blue: 1.0)
+        case .starting: return .orange
+        case .failed: return .red
+        case .stopped: return .secondary
+        }
+    }
+
+    func start() {
+        guard !isRunning else { return }
+        refreshPermissions()
+        guard hasScreenPermission else {
+            showToast("屏幕录制未授权：请在右侧权限卡点「去授权」，添加安装版 App 后点「重启 App」")
+            return
+        }
+        if !hasAXPermission {
+            showToast("辅助功能未授权：将以仅观看模式启动，授权后鼠标键盘才可用")
+        }
+        do {
+            try service.start()
+        } catch {
+            showToast("启动失败：\(error.localizedDescription)")
+        }
+        addresses = service.localAddresses
+        refreshPermissions()
+    }
+
+    private func startPermissionPolling() {
+        permissionTimer?.invalidate()
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            self?.refreshPermissions()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        permissionTimer = timer
+    }
+
+    func stop() {
+        service.stop()
+    }
+
+    func toggle() {
+        isRunning ? stop() : start()
+    }
+
+    func applySettings() {
+        service.update(settings: HostSettings(
+            quality: quality,
+            fps: fps,
+            audioEnabled: audioEnabled,
+            clipboardEnabled: clipboardEnabled,
+            preferredDisplayID: service.settings.preferredDisplayID,
+            codecPreference: codecPreference
+        ))
+    }
+
+    func disconnectClient() {
+        service.disconnectClient()
+    }
+
+    func switchToDisplay(_ displayID: CGDirectDisplayID) {
+        service.selectDisplay(displayID)
+    }
+
+    func cancelTransfer(id: UInt32) {
+        service.cancelTransfer(id: id)
+    }
+
+    func refreshPermissions() {
+        let screen = Permissions.hasScreenRecording
+        let ax = Permissions.hasAccessibility
+        let wasGranted = hasScreenPermission
+        if screen != hasScreenPermission { hasScreenPermission = screen }
+        if ax != hasAXPermission { hasAXPermission = ax }
+        if screen && !wasGranted && isConnected {
+            service.restartCapture()
+        }
+        let newAddresses = service.localAddresses
+        if newAddresses != addresses { addresses = newAddresses }
+    }
+
+    @discardableResult
+    func requestScreenPermission() -> Bool {
+        Permissions.openScreenRecordingSettings()
+        showToast("在屏幕录制中删除旧条目，用 + 添加 \(Bundle.main.bundlePath)，然后点「重启 App」")
+        return Permissions.hasScreenRecording
+    }
+
+    @discardableResult
+    func requestAccessibilityPermission() -> Bool {
+        Permissions.openAccessibilitySettings()
+        showToast("在辅助功能中用 + 添加 \(Bundle.main.bundlePath)，授权后会自动刷新")
+        return Permissions.hasAccessibility
+    }
+
+    /// Restart the installed app so a newly granted Screen Recording
+    /// permission takes effect (macOS may not apply it to a running process).
+    func restartApp() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        task.arguments = ["-n", Bundle.main.bundlePath]
+        do {
+            try task.run()
+        } catch {
+            showToast("重启失败：\(error.localizedDescription)")
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            NSApp.terminate(nil)
+        }
+    }
+
+    func openScreenSettings() {
+        Permissions.openScreenRecordingSettings()
+    }
+
+    func openAccessibilitySettings() {
+        Permissions.openAccessibilitySettings()
+    }
+
+    func newPassword() {
+        password = service.regeneratePassword()
+        showToast("连接码已刷新")
+    }
+
+    func copy(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        showToast("已复制")
+    }
+
+    func sendFile(url: URL) {
+        service.sendFile(url: url) { [weak self] ok in
+            guard let self else { return }
+            self.showToast(ok ? "开始发送 \(url.lastPathComponent)" : "文件通道未就绪")
+        }
+    }
+
+    func sendFiles(urls: [URL]) {
+        let files = urls.filter { $0.isFileURL }
+        guard !files.isEmpty else { return }
+        var started = 0
+        let group = DispatchGroup()
+        for url in files {
+            group.enter()
+            service.sendFile(url: url) { ok in
+                if ok { started += 1 }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self else { return }
+            if started == 0 {
+                self.showToast("文件通道未就绪")
+            } else {
+                self.showToast(started == 1 ? "开始发送 \(files[0].lastPathComponent)" : "开始发送 \(started) 个文件")
+            }
+        }
+    }
+
+    func showToast(_ message: String) {
+        toast = message
+        toastWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            withAnimation(.easeOut(duration: 0.2)) { self?.toast = nil }
+        }
+        toastWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
+    }
+
+    private func appendLog(_ message: String) {
+        logs.append(message)
+        if logs.count > 200 { logs.removeFirst(logs.count - 200) }
+    }
+
+    private func upsertTransfer(_ progress: TransferProgress) {
+        if let index = transfers.firstIndex(where: { $0.id == progress.id && $0.direction == progress.direction }) {
+            transfers[index] = progress
+        } else {
+            transfers.append(progress)
+        }
+        if progress.finished || progress.failed {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                self?.transfers.removeAll { $0.id == progress.id && $0.direction == progress.direction }
+            }
+        }
+    }
+
+    // MARK: HostServiceDelegate
+
+    func hostService(_ service: HostService, didChangeState state: HostState) {
+        self.state = state
+        if case .failed(let message) = state { appendLog("错误：\(message)") }
+        if case .connected = state { refreshPermissions() }
+    }
+
+    func hostService(_ service: HostService, didUpdateStats stats: HostStats) {
+        self.stats = stats
+    }
+
+    func hostService(_ service: HostService, didUpdateDisplays displays: [DisplayInfo]) {
+        self.displays = displays
+    }
+
+    func hostService(_ service: HostService, didLog message: String) {
+        appendLog(message)
+    }
+
+    func hostService(_ service: HostService, didUpdateTransfer progress: TransferProgress) {
+        upsertTransfer(progress)
+    }
+
+    func hostService(_ service: HostService, didReceiveClipboard text: String) {
+        showToast("已同步控制端剪贴板")
+    }
+}
+
+// MARK: - Client
+
+final class ClientViewModel: ObservableObject, ClientServiceDelegate {
+    static let shared = ClientViewModel()
+
+    @Published var state: ClientState = .idle
+    @Published var hostName = ""
+    @Published var stats = ClientStats()
+    @Published var displays: [DisplayInfo] = []
+    @Published var activeDisplayID: CGDirectDisplayID?
+    @Published var videoSize: CGSize = .zero
+    @Published var videoCodec = ""
+    @Published var relativeMouse = false
+    @Published var muted = false
+    @Published var autoReconnect = true
+    @Published var volume: Double = 0.8
+    @Published var isLocalConnection = false
+    @Published var probing = false
+    @Published var probeMessage: String?
+    @Published var probeSucceeded = false
+    @Published var showStats = true
+    @Published var hostAudioEnabled = true
+    @Published var hostClipboardEnabled = true
+    @Published var logs: [String] = []
+    @Published var transfers: [TransferProgress] = []
+    @Published var toast: String?
+
+    let frameSink = VideoFrameSink()
+    let service: ClientService
+    private var toastWorkItem: DispatchWorkItem?
+
+    init(service: ClientService = ClientService()) {
+        self.service = service
+        self.service.delegate = self
+    }
+
+    var isConnected: Bool {
+        if case .connected = state { return true }
+        return false
+    }
+
+    var isBusy: Bool {
+        switch state {
+        case .connecting, .authenticating: return true
+        default: return false
+        }
+    }
+
+    var failureMessage: String? {
+        if case .failed(let message) = state { return message }
+        return nil
+    }
+
+    var activeDisplay: DisplayInfo? {
+        displays.first(where: { $0.id == activeDisplayID })
+    }
+
+    var statusText: String {
+        switch state {
+        case .idle: return "未连接"
+        case .connecting: return "正在连接…"
+        case .authenticating: return "正在验证…"
+        case .connected: return "已连接"
+        case .failed: return "连接失败"
+        }
+    }
+
+    func testConnection(host: String, port: UInt16) {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            probeSucceeded = false
+            probeMessage = "请输入主机地址"
+            return
+        }
+        probing = true
+        probeMessage = nil
+        if case .failed = state { state = .idle }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = ClientService.probeHost(host: trimmed, port: port)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.probing = false
+                switch result {
+                case .success(let name):
+                    self.probeSucceeded = true
+                    self.probeMessage = "可以连接到 \(name)"
+                case .failure(let message):
+                    self.probeSucceeded = false
+                    self.probeMessage = message
+                }
+            }
+        }
+    }
+
+    func clearProbeResult() {
+        probeMessage = nil
+        probeSucceeded = false
+        if case .failed = state { state = .idle }
+    }
+
+    func connect(host: String, password: String, port: UInt16) {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            showToast("请输入主机地址")
+            return
+        }
+        probeMessage = nil
+        probeSucceeded = false
+        isLocalConnection = Self.isLocalHost(trimmed)
+        service.setVolume(volume)
+        service.connect(host: trimmed, password: password, controlPort: port, autoReconnect: autoReconnect)
+    }
+
+    func disconnect() {
+        isLocalConnection = false
+        service.disconnect()
+    }
+
+    private static func isLocalHost(_ host: String) -> Bool {
+        let value = host.lowercased()
+        if value == "localhost" || value == "127.0.0.1" || value == "::1" || value == "[::1]" {
+            return true
+        }
+        return UDPChannel.localIPv4Addresses().contains(value)
+    }
+
+    func selectDisplay(_ id: CGDirectDisplayID) {
+        service.selectDisplay(id)
+        showToast("正在切换显示器…")
+    }
+
+    func toggleMute() {
+        muted.toggle()
+        service.setMuted(muted)
+        showToast(muted ? "已静音" : "声音已开启")
+    }
+
+    func setVolume(_ value: Double) {
+        volume = value
+        service.setVolume(value)
+    }
+
+    func cancelTransfer(id: UInt32) {
+        service.cancelTransfer(id: id)
+    }
+
+    func sendFile(url: URL) {
+        service.sendFile(url: url) { [weak self] ok in
+            guard let self else { return }
+            self.showToast(ok ? "开始发送 \(url.lastPathComponent)" : "文件通道尚未就绪")
+        }
+    }
+
+    func sendFiles(urls: [URL]) {
+        let files = urls.filter { $0.isFileURL }
+        guard !files.isEmpty else { return }
+        var started = 0
+        let group = DispatchGroup()
+        for url in files {
+            group.enter()
+            service.sendFile(url: url) { ok in
+                if ok { started += 1 }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self else { return }
+            if started == 0 {
+                self.showToast("文件通道尚未就绪")
+            } else {
+                self.showToast(started == 1 ? "开始发送 \(files[0].lastPathComponent)" : "开始发送 \(started) 个文件")
+            }
+        }
+    }
+
+    func sendInput(_ event: RemoteInputEvent) {
+        // Test hook: keep the local cursor loop free of injected host events
+        // when both ends run on the same Mac.
+        if ProcessInfo.processInfo.environment["HGD_TEST_NO_INPUT"] != nil { return }
+        service.send(event)
+    }
+
+    func showToast(_ message: String) {
+        toast = message
+        toastWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            withAnimation(.easeOut(duration: 0.2)) { self?.toast = nil }
+        }
+        toastWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
+    }
+
+    private func appendLog(_ message: String) {
+        logs.append(message)
+        if logs.count > 200 { logs.removeFirst(logs.count - 200) }
+    }
+
+    private func upsertTransfer(_ progress: TransferProgress) {
+        if let index = transfers.firstIndex(where: { $0.id == progress.id && $0.direction == progress.direction }) {
+            transfers[index] = progress
+        } else {
+            transfers.append(progress)
+        }
+        if progress.finished || progress.failed {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                self?.transfers.removeAll { $0.id == progress.id && $0.direction == progress.direction }
+            }
+        }
+    }
+
+    // MARK: ClientServiceDelegate
+
+    func clientService(_ service: ClientService, didChangeState state: ClientState) {
+        self.state = state
+        switch state {
+        case .idle:
+            frameSink.reset()
+            videoSize = .zero
+            videoCodec = ""
+        case .failed(let message):
+            appendLog("错误：\(message)")
+            showToast(message)
+        default:
+            break
+        }
+    }
+
+    func clientService(_ service: ClientService, didReceiveVideoFormat format: VideoFormat) {
+        videoSize = CGSize(width: format.width, height: format.height)
+        videoCodec = format.codecLabel
+        frameSink.reset()
+    }
+
+    func clientService(_ service: ClientService, didDecodeFrame sampleBuffer: CMSampleBuffer, ptsMicros: Int64) {
+        frameSink.enqueue(sampleBuffer)
+    }
+
+    func clientService(_ service: ClientService, didUpdateStats stats: ClientStats) {
+        self.stats = stats
+    }
+
+    func clientService(_ service: ClientService, didUpdateDisplays displays: [DisplayInfo], activeDisplayID: CGDirectDisplayID?) {
+        self.displays = displays
+        self.activeDisplayID = activeDisplayID
+    }
+
+    func clientService(_ service: ClientService, didLog message: String) {
+        appendLog(message)
+    }
+
+    func clientService(_ service: ClientService, didReceiveHostInfo name: String, audioEnabled: Bool, clipboardEnabled: Bool) {
+        hostName = name
+        hostAudioEnabled = audioEnabled
+        hostClipboardEnabled = clipboardEnabled
+    }
+
+    func clientService(_ service: ClientService, didUpdateTransfer progress: TransferProgress) {
+        upsertTransfer(progress)
+    }
+
+    func clientService(_ service: ClientService, didReceiveClipboard text: String) {
+        showToast("已同步主机剪贴板")
+    }
+
+    func clientService(_ service: ClientService, didReceiveNotice message: String) {
+        appendLog("主机提示：\(message)")
+        showToast(message)
+    }
+}

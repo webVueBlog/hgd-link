@@ -1,0 +1,88 @@
+# Acceptance
+
+This is the public acceptance record for v1.0.0 (macOS). The same table is on
+the [site](https://webvueblog.github.io/hgd-link/#acceptance). Status is based
+on reproducible evidence; blockers are explicit, not hidden.
+
+Environment: Apple M1 Pro / 16 GB / macOS 26.6, display 2704×1756 (60 Hz).
+Self-test: host + client in one process over loopback. GUI: two app instances
+(host + client) on the same Mac; same-Mac input uses the self-control bridge.
+
+## Summary
+
+| Status | Count | Meaning |
+| --- | --- | --- |
+| ✅ 通过 | 15 | self-test or real-machine evidence |
+| ⚠️ 部分 | 2 | capability exists but hardware/architecture limits |
+| ❌ 阻塞 | 3 | requires user action, second Mac, or Windows environment |
+
+## Matrix
+
+| # | Item | Status | Evidence / note |
+| --- | --- | --- | --- |
+| 01 | 4K/60 video | ✅ | 2704×1756@60, 49–57 fps, 0 dropped, RTT 0.2–0.9 ms |
+| 02 | HEVC / H.264 hardware codec | ✅ | HEVC preferred; H.264 fallback self-test |
+| 03 | 1080p/60 video | ✅ | 51–57 fps, RTT <2 ms |
+| 04 | 120 fps encode path | ✅ | 1080p120 128 fps; 1440p120 96.5 fps; 4.7 MP 76.7 fps |
+| 05 | 120 fps end-to-end | ⚠️ | Display 60 Hz; 4.7 MP encode ~76 fps; UI warns |
+| 06 | 48 kHz stereo audio | ✅ | ~50 packets/s, 48000 frames/s rendered |
+| 07 | Mouse full operations | ✅ | move/click/double/right/middle/drag/wheel/modifiers |
+| 08 | Keyboard / focus release | ✅ | ⌘ shortcut; Finder switch sends keyUp/leftMouseUp |
+| 09 | Same-Mac self-control | ✅ | installed app: window hidden, tagged injection, ⌃⌘Q restore |
+| 10 | Bidirectional files / cancel / reconnect | ✅ | self-test; 128 KB chunks + backpressure |
+| 11 | Clipboard text + PNG | ✅ | 12 MB; dedicated file channel (input not blocked) |
+| 12 | Multi-display switching | ✅ | self-test; single physical display only |
+| 13 | Auth / throttle / takeover / reconnect | ✅ | HMAC; 8 bad codes throttled; new-device takeover |
+| 14 | Permission prompt fix | ✅ | no auto TCC prompt; 2 s poll; path; relaunch button |
+| 15 | Current running instance permissions | ✅ | Screen Recording + Accessibility green in authorized context |
+| 16 | Current macOS package | ✅ | 1.7 MB zip, Apple Silicon, macOS 14+ |
+| 17 | Double-click TCC entry | ❌ | old entry tied to old signature; one-time System Settings –/+ needed |
+| 18 | Two-Mac physical | ❌ | no second Mac; protocol/input covered by loopback |
+| 19 | Windows | ❌ | no Windows environment; not built/tested; no download |
+| 20 | Full architecture refactor | ⚠️ | core modular; HostService/ClientService still large |
+
+## How to reproduce
+
+```bash
+cd app
+./build.sh
+HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
+HGD_TEST_QUALITY=3 HGD_TEST_FPS=60 \
+  HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
+"./build/HGD远程.app/Contents/MacOS/HGDRemote" --encoder-bench
+```
+
+The self-test requires the host terminal to have Screen Recording and
+Accessibility permissions. The GUI self-control acceptance additionally used a
+client/host pair, the toolbar self-control button, a synthetic mouse event, an
+event tap checking the `0x48474452` tag, and `⌃⌘Q`.
+
+## Why the three blockers remain
+
+1. **Double-click TCC**: macOS TCC is bound to the code signature/CDHash.
+   Rebuilds/installs change it, so the old System Settings switch no longer
+   applies. Remove the old entry and add the current `/Applications` app once.
+   The app cannot (and must not) bypass TCC itself.
+2. **Two Macs**: loopback verifies protocol/input/encode/decode, but not two
+   physical machines, real LAN loss/latency, or a second GPU. This needs a
+   second Mac or VM.
+3. **Windows**: the Windows APIs and toolchain are not available on this Mac.
+   Full parity requires a Windows 10/11 machine/VM. The [Windows plan](WINDOWS.md)
+   is public; no placeholder installer is published.
+
+## Performance detail
+
+| Scenario | Result |
+| --- | --- |
+| 4K 2704×1756@60 | 49–57 fps; 0 dropped; RTT 0.2–0.9 ms |
+| 1080p 1920×1246@60 | 51–57 fps; RTT <2 ms |
+| 1080p120 encode | 128.1 fps |
+| 1440p120 encode | 96.5 fps |
+| 4.7 MP 120 encode | 76.7 fps |
+| Decode | 655–1048 fps |
+| Audio | 48 kHz stereo, ~50 packets/s |
+| CPU/RSS | ~8–10% average, ~50 MB (1080p60 self-test) |
+
+The numbers are measured, not theoretical. Actual LAN throughput depends on the
+router, Wi-Fi, and motion in the captured screen; a static screen uses far less
+than the configured bitrate.

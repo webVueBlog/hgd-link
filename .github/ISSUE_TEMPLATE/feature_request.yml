@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an improvement for macOS or the Windows port
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      placeholder: What are you trying to do, and what is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Video / encoding / latency
+        - Input / mouse / keyboard
+        - Audio
+        - Files / clipboard
+        - Multi-display
+        - Auth / connection
+        - macOS UI / permissions
+        - Windows port
+        - Docs / website
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

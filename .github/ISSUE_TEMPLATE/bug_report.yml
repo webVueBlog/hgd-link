@@ -1,0 +1,75 @@
+name: Bug report
+description: Report a reproducible problem on macOS
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please redact connection codes, IPs, hostnames, user names, and personal content from logs/screenshots.
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "e.g. macOS 26.6 (25G72)"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Mac / chip
+      placeholder: "e.g. M1 Pro 16 GB; display 2704×1756 @60Hz"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HGD Link version / commit
+      placeholder: "v1.0.0 or commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options:
+        - Host
+        - Client
+        - Host + client on one Mac
+        - Two Macs
+        - Self-test
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / error text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      render: shell
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed connection codes, IPs, hostnames, user names, and personal screen content.
+          required: true
+        - label: I am on a trusted LAN or VPN; this report is not about exposing ports to the internet.
+          required: true

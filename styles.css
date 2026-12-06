@@ -221,3 +221,9 @@ td:nth-child(2) { color: #dbe7fb; font-weight: 560; }
   .flow-node { min-width: 100%; }
   .table-wrap { border-radius: 16px; }
 }
+
+.text-link { color: var(--accent); font-weight: 600; border-bottom: 1px solid rgba(111,231,255,.28); padding-bottom: 1px; }
+.text-link:hover { border-bottom-color: var(--accent); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 2px; }
+.footer-links a { color: var(--muted); font-size: 11px; }
+.footer-links a:hover { color: var(--text); }
