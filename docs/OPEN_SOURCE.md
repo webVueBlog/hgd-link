@@ -1,6 +1,6 @@
 # Open-source readiness
 
-This is a maintainer self-assessment of HGD Link v1.2.0, reviewed with the
+This is a maintainer self-assessment of HGD Link v1.2.1, reviewed with the
 project's read-only agents. It is not a certification, a security audit, or a
 legal opinion. The goal is to answer one question honestly:
 
@@ -66,28 +66,28 @@ product.
 
 ### P0 — security and trust (blocks any public-network recommendation)
 
-1. **Replace the 6-digit code with a high-entropy pairing flow.** v1.2.0 ships
+1. **Replace the 6-digit code with a high-entropy pairing flow.** v1.2.1 ships
    a 125-bit grouped code and rotates legacy codes; a reviewed PAKE
    (SPAKE2/OPAQUE) or TLS-PSK-without-offline-oracle is still preferred.
 2. **Encrypt the transport.** TLS 1.3 or Noise with pinned keys for control,
    file, and media; do not ship “HMAC only” as the security story.
-3. **Authenticate the host to the client.** v1.2.0 adds a v2 host proof and
+3. **Authenticate the host to the client.** v1.2.1 adds a v2 host proof and
    rejects a silent v1 downgrade; host-key pinning/identity changes still need
    a pairing design.
-4. **Separate tokens per channel** (control/video/audio/file). v1.2.0 separates
+4. **Separate tokens per channel** (control/video/audio/file). v1.2.1 separates
    video/audio/file; a control-path sniffer can still read all tokens because
    the transport is plaintext.
 5. **Host approval / trusted devices.** A new device must be approved on the
    host, with a visible “who is connected” state; no silent takeover.
-6. **File consent + quota + hash.** v1.2.0 has a host toggle, 8 GB/concurrency
+6. **File consent + quota + hash.** v1.2.1 has a host toggle, 8 GB/concurrency
    caps, declared-size enforcement, O_EXCL and quarantine; per-file consent and
    a SHA-256 wire field are still missing.
 7. **Pre-auth caps and timeouts** for connections, pending files, reassembly,
-   and control frames. v1.2.0 caps pending file connections; add fuzz tests.
-8. **Host code storage and Secure Input.** v1.2.0 moves the host code to the
+   and control frames. v1.2.1 caps pending file connections; add fuzz tests.
+8. **Host code storage and Secure Input.** v1.2.1 moves the host code to the
    Keychain and fails Secure Input closed; keep testing OS behavior.
 9. Add a negative-test suite: malformed frames, path traversal, token reuse,
-   oversized metadata, unauthenticated floods. v1.2.0 adds file/auth/protocol
+   oversized metadata, unauthenticated floods. v1.2.1 adds file/auth/protocol
    tests; reassembly and fake-host transcripts are still missing.
 
 ### P0/P1 — engineering quality
@@ -97,12 +97,12 @@ product.
     check, and a release job.
 11. **Stable signing + notarization** so TCC survives updates and Gatekeeper
     does not require **System Settings → Open Anyway**.
-12. **Fix compiler warnings** and add a warnings-as-errors job. (v1.2.0 makes a
+12. **Fix compiler warnings** and add a warnings-as-errors job. (v1.2.1 makes a
     clean local build; the `@unchecked Sendable` callbacks still need ownership
     fixes.)
 13. **Split `HostService`/`ClientService`** into session/video/audio/file/input
     coordinators; add tests around each boundary.
-14. **Reassembly buffer reuse** and the remaining hot-path copies; v1.2.0 adds
+14. **Reassembly buffer reuse** and the remaining hot-path copies; v1.2.1 adds
     the capture→encode credit gate but not the extract/test step.
 15. **FEC/selective retransmission + adaptive bitrate** from loss/RTT; measure
     on Wi-Fi, not only loopback.

@@ -20,6 +20,7 @@ struct ClientPane: View {
     @StateObject private var savedHosts = SavedHostStore.shared
     @State private var showSaveHost = false
     @State private var saveHostName = ""
+    @State private var showClientLogs = false
 
     var body: some View {
         Group {
@@ -243,6 +244,11 @@ struct ClientPane: View {
                     hint("lock.shield", "连接码认证")
                     hint("bolt.horizontal", "硬件编解码")
                     hint("wifi", "局域网直连")
+                    Spacer(minLength: 0)
+                    Button("诊断日志") { showClientLogs = true }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(Theme.accent)
                 }
 
                 if let toast = model.toast {
@@ -267,6 +273,39 @@ struct ClientPane: View {
         } message: {
             Text("连接码会存入登录钥匙串，不写入明文配置；主机更换连接码后需要重新保存。")
         }
+        .sheet(isPresented: $showClientLogs) {
+            clientLogSheet
+        }
+    }
+
+    private var clientLogSheet: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("客户端诊断日志")
+                    .font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Button("复制") { model.copyLogs() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Button("关闭") { showClientLogs = false }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            ScrollView {
+                Text(model.logs.suffix(200).joined(separator: "\n"))
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text("日志可能包含主机地址；分享到 issue 前请自行脱敏。")
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.warn.opacity(0.9))
+        }
+        .padding(18)
+        .frame(width: 560, height: 380)
     }
 
     @ViewBuilder

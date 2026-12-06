@@ -26,11 +26,11 @@
     "alternateName": "HGD 高清远控",
     "applicationCategory": "RemoteDesktopApplication",
     "operatingSystem": "macOS 14+",
-    "softwareVersion": "1.2.0",
+    "softwareVersion": "1.2.1",
     "description": "Free, MIT, LAN-first remote desktop for macOS: ScreenCaptureKit + VideoToolbox, 4.7MP/60 measured, 120fps encode path, input/files/clipboard/audio/multi-display.",
     "license": "https://github.com/webVueBlog/hgd-link/blob/main/LICENSE",
     "codeRepository": "https://github.com/webVueBlog/hgd-link",
-    "downloadUrl": "https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.0.zip",
+    "downloadUrl": "https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.1.zip",
     "url": "https://webvueblog.github.io/hgd-link/",
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
     "author": {"@type": "Organization", "name": "HGD Link contributors"}
@@ -306,33 +306,52 @@
             <span class="pill ok">✅ 可用</span>
           </div>
           <ul class="dl-list">
-            <li>版本 1.2.0 · 1.8 MB · 免费 · 21 项单元测试</li>
+            <li>版本 1.2.1 · 1.8 MB · 免费 · 21 项单元测试</li>
             <li>主机 + 控制端同一个 App</li>
             <li>4.7MP/60 实测、120fps 编码链路、键鼠/文件/剪贴板/声音</li>
             <li>ad-hoc 签名：首次打开请在系统设置 → 隐私与安全性 → 仍要打开；权限需在系统设置登记</li>
           </ul>
-          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.2.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
-          <p class="fine"><a class="text-link" href="downloads/SHA256SUMS">SHA-256 校验文件</a> · 760177c0…73252</p>
-          <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包为 1.2.0，验收状态以本页为准。</p>
+          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.2.1.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
+          <p class="fine"><a class="text-link" href="downloads/SHA256SUMS">SHA-256 校验文件</a> · ffd06228…07884</p>
+          <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包为 1.2.1，验收状态以本页为准。</p>
           <p class="fine"><a class="text-link" href="https://github.com/webVueBlog/hgd-link/releases/latest">GitHub Release / 源码 →</a></p>
         </article>
-        <article class="card download-card disabled reveal">
+        <article class="card download-card reveal">
           <div class="download-top">
             <div class="dl-icon win-icon">⊞</div>
             <div><h3>Windows 版</h3><p>Windows 10/11 · x64 / ARM64</p></div>
-            <span class="pill bad">❌ 待构建</span>
+            <span class="pill warn">🚧 开发中 · 无安装包</span>
           </div>
           <ul class="dl-list">
-            <li>需要 Windows 采集/编码/声音/输入 API 实现</li>
-            <li>需要 Windows 10/11 实机或 VM 实测</li>
-            <li>当前环境没有 Windows 工具链，无法诚实提供安装包</li>
-            <li>目标：主机 + 客户端完整对等</li>
-            <li>完成后同样免费、高清、无功能墙</li>
+            <li>目标：主机 + 客户端完整对等，不是 Web 套壳</li>
+            <li>计划：DXGI 采集、Media Foundation 编解码、WASAPI、SendInput</li>
+            <li>当前没有 Windows 工具链/实机，不能诚实提供安装包</li>
+            <li>可以先从协议 fixtures 开始，不需要 Windows 也能贡献</li>
+            <li>完成后同样免费、高清、MIT，不设功能墙</li>
           </ul>
-          <button class="btn btn-wide" disabled>Windows 版待构建</button>
-          <p class="fine">不提供假下载、空壳安装包或“看起来能装”的占位文件。</p>
-          <a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md">查看 Windows 完整对等移植计划 →</a>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <a class="btn btn-wide btn-ghost" href="https://github.com/webVueBlog/hgd-link/issues/1" target="_blank" rel="noopener">加入 Windows 测试 / 贡献 <span class="arrow">↗</span></a>
+            <a class="btn btn-wide btn-ghost" href="https://github.com/webVueBlog/hgd-link/issues/15" target="_blank" rel="noopener">从协议 fixtures 开始 <span class="arrow">↗</span></a>
+          </div>
+          <p class="fine">没有“Windows 安装包”按钮，因为现在没有真实构建。关注 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/releases">GitHub Releases</a> 或 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md">Windows 完整对等计划</a>。</p>
         </article>
+      </div>
+      <div class="table-wrap reveal" style="margin-top:18px">
+        <table>
+          <thead><tr><th>能力</th><th>macOS 1.2.1</th><th>Windows</th></tr></thead>
+          <tbody>
+            <tr><td>主机 + 客户端</td><td><span class="ok">✅ 可用</span></td><td><span class="warn">计划中，未构建</span></td></tr>
+            <tr><td>4.7MP/60 视频</td><td><span class="ok">✅ 实测 49–57 fps</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>120fps 编码链路</td><td><span class="ok">✅ 编码端</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>鼠标/键盘/文件/剪贴板</td><td><span class="ok">✅</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>48 kHz 系统声音</td><td><span class="ok">✅</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>多显示器</td><td><span class="warn">⚠️ 单屏实测</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>安装包</td><td><span class="ok">✅ 1.2.1 zip</span></td><td><span class="warn">❌ 无，禁止占位包</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout reveal" style="margin-top:14px">
+        <b>为什么 Windows 还不能下载？</b>Windows 的采集、编码、声音和输入注入是完全不同的一套 API，必须在一台 Windows 10/11 上构建和实测。当前这台 Mac 没有 Windows 工具链/实机；放一个空壳 .exe 会害人，也违背本项目“不放假下载”的规则。有 Windows 环境的朋友请从 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/issues/15" target="_blank" rel="noopener">协议 fixtures</a> 或 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/issues/1" target="_blank" rel="noopener">Windows 追踪 issue</a> 开始。
       </div>
       <div class="install reveal">
         <h3>macOS 安装与权限</h3>
@@ -344,8 +363,18 @@
         </ol>
         <p class="fine">如果系统设置里已有旧的 HGD远程 开关但仍显示未授权：先 <b>–</b> 删除旧条目，再 <b>+</b> 添加当前 App。TCC 按签名识别，旧开关不会自动套到新构建。</p>
         <div class="callout" style="margin-top:14px">
-          <b>安全边界（v1.2.0）：</b>仅用于可信局域网/VPN，传输仍未加密。连接码已升级为 125-bit 高熵格式（旧 6 位码在升级时轮换）；客户端会校验主机身份证明，媒体/文件使用分离 token；主机码存入登录钥匙串。主机可关闭文件接收；文件有 8 GB/并发上限，接收后标记隔离。仍未实现传输加密、主机批准/可信设备与主动接管确认，公网暴露仍不安全。
+          <b>安全边界（v1.2.1）：</b>仅用于可信局域网/VPN，传输仍未加密。连接码已升级为 125-bit 高熵格式（旧 6 位码在升级时轮换）；客户端会校验主机身份证明，媒体/文件使用分离 token；主机码存入登录钥匙串。主机可关闭文件接收；文件有 8 GB/并发上限，接收后标记隔离。仍未实现传输加密、主机批准/可信设备与主动接管确认，公网暴露仍不安全。
         </div>
+        <details class="reveal" style="margin-top:12px">
+          <summary style="cursor:pointer;color:var(--accent);font-size:12.5px">下载/安装常见问题</summary>
+          <ul class="issues" style="margin-top:10px">
+            <li><b>打不开：</b>ad-hoc 签名被 Gatekeeper 拦截。用“系统设置 → 隐私与安全性 → 仍要打开”，不要用 <code>xattr</code> 去隔离。</li>
+            <li><b>画面黑/提示缺少屏幕录制：</b>在录屏与系统录音里用 <b>–</b> 删旧条目，再用 <b>+</b> 添加当前 `/Applications/HGD远程.app`，回 App 点“重启 App”。</li>
+            <li><b>能看不能控：</b>辅助功能同样重新登记；Secure Input 激活时键盘会暂停，这是 macOS 行为。</li>
+            <li><b>连不上：</b>允许防火墙传入连接和本地网络；确认端口 17999 TCP / 18000 UDP / 18001 TCP / 18002 UDP 未被隔离；用主机面板的 `.local` 名称而不是 DHCP IP。</li>
+            <li><b>连接码错误：</b>v1.2.1 首次启动会轮换旧 6 位码；在主机面板点眼睛复制 29 字符新码，控制端重新保存设备。</li>
+          </ul>
+        </details>
       </div>
     </section>
 

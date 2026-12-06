@@ -1,6 +1,6 @@
 # Acceptance
 
-This is the public acceptance record for v1.2.0 (macOS). The same table is on
+This is the public acceptance record for v1.2.1 (macOS). The same table is on
 the [site](https://webvueblog.github.io/hgd-link/#acceptance). Status is based
 on reproducible evidence; blockers are explicit, not hidden.
 
@@ -35,7 +35,7 @@ Self-test: host + client in one process over loopback. GUI: two app instances
 | 13 | Auth / throttle / takeover / reconnect | ✅ | v2 host proof; 8 bad codes throttled; new-device takeover |
 | 14 | Permission prompt fix | ✅ | no auto TCC prompt; 2 s poll; path; relaunch button |
 | 15 | Current running instance permissions | ✅ | Screen Recording + Accessibility green in authorized context |
-| 16 | Current macOS package | ✅ | v1.2.0 zip, license included, Apple Silicon, macOS 14+ |
+| 16 | Current macOS package | ✅ | v1.2.1 zip, license included, Apple Silicon, macOS 14+ |
 | 17 | Double-click TCC entry | ❌ | old entry tied to old signature; one-time System Settings –/+ needed |
 | 18 | Two-Mac physical | ❌ | no second Mac; protocol/input covered by loopback |
 | 19 | Windows | ❌ | no Windows environment; not built/tested; no download |
@@ -92,7 +92,7 @@ The numbers are measured, not theoretical. Actual LAN throughput depends on the
 router, Wi-Fi, and motion in the captured screen; a static screen uses far less
 than the configured bitrate.
 
-## v1.2.0 update (2026-12-06)
+## v1.2.1 update (2026-12-06)
 
 - Security: 125-bit grouped connection code; v2 host proof; client rejects a
   silent v1 downgrade; video/audio/file tokens separated; host code moved from
@@ -105,13 +105,15 @@ than the configured bitrate.
   login-item `.requiresApproval` handling, client keep-awake, display selection
   persistence.
 - Secure Input: keyboard injection fails closed and notifies the client.
+- Diagnostics: host “复制诊断信息” (redacted, no code/IP) and a client
+  diagnostic log sheet; useful for support without exposing the pairing secret.
 - Acceptance counts are **17 ✅ / 5 ⚠️ / 3 ❌** on the 25-row table. Row 12
   (multi-display) is ⚠️ because the self-test reports **SKIP** on a single
   physical display instead of claiming a pass.
 - 21 unit tests (`swift test`) cover framing, HMAC/host proof, pairing codes,
   headers, input events, display lists, quality presets, clipboard privacy,
   pointer dispatcher, encode credit, and file receiver safety.
-- Installed v1.2.0 self-test: **PASS, 22.9 s, 57 fps, RTT 0.4 ms, 0 dropped**;
+- Installed v1.2.1 self-test: **PASS, 23.8 s, 56 fps, RTT 0.3 ms, 0 dropped**;
   display switch and Secure Input cases are SKIP when not exercisable; exit
   code is non-zero on failure.
 - Remaining security limits: no transport encryption, no host approval/trusted

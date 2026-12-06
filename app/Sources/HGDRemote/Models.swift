@@ -317,6 +317,43 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         showToast("已复制")
     }
 
+    /// Redacted, support-friendly snapshot. Never includes the pairing code or
+    /// a raw IP/hostname; users can paste it into an issue safely.
+    var diagnosticReport: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        #if arch(arm64)
+        let arch = "arm64"
+        #elseif arch(x86_64)
+        let arch = "x86_64"
+        #else
+        let arch = "unknown"
+        #endif
+        let screen = hasScreenPermission ? "已授权" : "未授权"
+        let ax = hasAXPermission ? "已授权" : "未授权"
+        let login = launchAtLogin ? "开" : "关"
+        let auto = autoStartHost ? "开" : "关"
+        return """
+        HGD Link \(version) (\(build))
+        macOS \(os) \(arch)
+        主机状态：\(statusTitle)
+        屏幕录制：\(screen)
+        辅助功能：\(ax)
+        本机地址：\(addresses.count) 个（已省略）
+        .local：可用
+        显示器：\(displays.count) 个
+        端口：17999 TCP / 18000 UDP / 18001 TCP / 18002 UDP
+        连接码：\(password.count) 字符（钥匙串）
+        登录启动：\(login) / 自动托管：\(auto)
+        """
+    }
+
+    func copyDiagnostics() {
+        copy(diagnosticReport)
+    }
+
     func sendFile(url: URL) {
         service.sendFile(url: url) { [weak self] ok in
             guard let self else { return }
@@ -628,6 +665,14 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
         }
         toastWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
+    }
+
+    func copyLogs() {
+        let text = logs.suffix(200).joined(separator: "\n")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        showToast("已复制诊断日志")
     }
 
     private func appendLog(_ message: String) {

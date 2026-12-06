@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.2.1 — 2026-12-06 (macOS)
+
+### Added
+
+- Host “复制诊断信息”: redacted version/OS/permissions/state/ports/display count,
+  no pairing code or raw IP/hostname.
+- Client diagnostic log sheet with copy; warns that logs may contain a host
+  address and should be redacted before sharing.
+- Site: two-platform download hub with macOS download, Windows development
+  status, feature matrix, Windows test/contribution CTAs, install troubleshooting.
+
+### Fixed
+
+- The site no longer implies Windows is downloadable or that a placeholder
+  installer exists; Windows remains planned/not built.
+- README/CONTRIBUTING/site now funnel contributors to hardware-free good first
+  issues and the Start here discussion.
+
+### Verification
+
+- `swift test`: 21/21.
+- Installed v1.2.1 self-test: PASS, 23.8 s, 56 fps, RTT 0.3 ms, 0 dropped;
+  display switch SKIP on a single physical display; exit code 0.
+- v1.2.1 zip contains LICENSE; SHA-256 published.
+
 ## v1.2.0 — 2026-12-06 (macOS)
 
 ### Security

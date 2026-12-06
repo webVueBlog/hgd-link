@@ -524,29 +524,45 @@ struct HostPane: View {
 
     private var logCard: some View {
         GlassCard(title: "运行日志") {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if model.logs.isEmpty {
-                            Text("等待运行…")
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                        } else {
-                            ForEach(Array(model.logs.suffix(120).enumerated()), id: \.offset) { _, line in
-                                Text(line)
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .foregroundStyle(.white.opacity(0.62))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .textSelection(.enabled)
-                            }
-                        }
-                        Color.clear.frame(height: 1).id("bottom")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Button {
+                        model.copyDiagnostics()
+                    } label: {
+                        Label("复制诊断信息", systemImage: "doc.on.doc")
+                            .font(.system(size: 10))
                     }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    Spacer()
+                    Text("不含连接码/IP")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
                 }
-                .frame(minHeight: 70, maxHeight: .infinity)
-                .onChange(of: model.logs.count) { _, _ in
-                    withAnimation(.easeOut(duration: 0.15)) {
-                        proxy.scrollTo("bottom", anchor: .bottom)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if model.logs.isEmpty {
+                                Text("等待运行…")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                ForEach(Array(model.logs.suffix(120).enumerated()), id: \.offset) { _, line in
+                                    Text(line)
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.62))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                            Color.clear.frame(height: 1).id("bottom")
+                        }
+                    }
+                    .frame(minHeight: 70, maxHeight: .infinity)
+                    .onChange(of: model.logs.count) { _, _ in
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            proxy.scrollTo("bottom", anchor: .bottom)
+                        }
                     }
                 }
             }
