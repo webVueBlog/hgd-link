@@ -108,6 +108,17 @@ subreddits; answer questions with reproducible steps.
 Use the one-liner + social card + site link. One post, no thread spam. Mention
 “alpha / trusted LAN / no fake Windows download”.
 
+## Direct submit links
+
+Use these only after reading the target's rules and disclosing that you are the
+maintainer/contributor:
+
+- Hacker News: https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fwebvueblog.github.io%2Fhgd-link%2F&t=Show%20HN%3A%20HGD%20Link
+- Reddit (r/macapps): https://www.reddit.com/submit?url=https%3A%2F%2Fwebvueblog.github.io%2Fhgd-link%2F&title=HGD%20Link%20%E2%80%93%20free%2C%20open-source%20macOS%20LAN%20remote%20desktop
+- X intent: https://twitter.com/intent/tweet?text=HGD%20Link%3A%20free%2C%20open-source%20macOS%20LAN%20remote%20desktop&url=https%3A%2F%2Fwebvueblog.github.io%2Fhgd-link%2F
+- V2EX: https://www.v2ex.com/new (paste the Chinese copy; choose the appropriate node)
+- awesome-mac PR (opened): https://github.com/jaywcjlove/awesome-mac/pull/5526
+
 ## Where to submit
 
 | Target | Action | Notes |
