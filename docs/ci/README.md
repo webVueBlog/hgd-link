@@ -3,7 +3,7 @@
 `macos-build.yml` is the prepared GitHub Actions workflow:
 
 - runner: `macos-15`
-- step: `swift build -c release` in `app/`
+- steps: `swift test` and `swift build -c release` in `app/`
 - no TCC-dependent self-test (hosted runners cannot grant Screen Recording/Accessibility)
 
 The current maintainer token lacks GitHub's `workflow` scope, so this file lives
@@ -18,6 +18,6 @@ git commit -m "ci: enable macOS build"
 git push
 ```
 
-The workflow only checks compilation. Full acceptance still requires a real Mac
-with screen recording/accessibility permissions and, for two-Mac testing, a
-second machine.
+The workflow runs the 13 protocol unit tests and a release build. Full
+acceptance still requires a real Mac with screen recording/accessibility
+permissions and, for two-Mac testing, a second machine.
