@@ -29,6 +29,9 @@ final class DisplayLayerView: NSView {
         } else if displayLayer.requiresFlushToResumeDecoding {
             displayLayer.flush()
         }
+        // Drop instead of queueing when the renderer is behind; decoded frames
+        // are reference-safe to drop, and this bounds glass-to-glass latency.
+        guard displayLayer.isReadyForMoreMediaData else { return }
         displayLayer.enqueue(sampleBuffer)
     }
 
@@ -49,6 +52,7 @@ final class VideoFrameSink {
     func attach(_ view: DisplayLayerView) {
         self.view = view
         if let pending {
+            self.pending = nil
             view.enqueue(pending)
         }
     }
@@ -137,10 +141,8 @@ final class InputCaptureView: NSView {
         didSet {
             guard relativeMode != oldValue else { return }
             releaseRemoteInput()
-            pendingMouseMove = nil
-            pendingFlush?.cancel()
-            pendingFlush = nil
-            lastSentFlags = nil
+            pointer.cancel()
+            pointer.resetFlags()
             cursorPoint = CGPoint(x: bounds.midX, y: bounds.midY)
             warpToCenter()
             ignoreNextRelativeMove = relativeMode
@@ -168,10 +170,7 @@ final class InputCaptureView: NSView {
     private var resignActiveObserver: NSObjectProtocol?
     private var becomeActiveObserver: NSObjectProtocol?
     private var sentButtons: Set<UInt8> = []
-    private var lastMouseMoveSentAt: CFAbsoluteTime = 0
-    private var pendingMouseMove: (x: Double, y: Double)?
-    private var pendingFlush: DispatchWorkItem?
-    private var lastSentFlags: UInt8?
+    private let pointer = PointerEventDispatcher()
     private var sentKeys: Set<UInt16> = []
     private var ignoreNextRelativeMove = false
 
@@ -187,6 +186,7 @@ final class InputCaptureView: NSView {
         cursorView.isHidden = true
         cursorView.wantsLayer = true
         addSubview(cursorView)
+        pointer.onEvent = { [weak self] event in self?.onEvent?(event) }
     }
 
     required init?(coder: NSCoder) {
@@ -220,9 +220,7 @@ final class InputCaptureView: NSView {
             removeWindowObservers()
             removeAppObservers()
             releaseRemoteInput()
-            pendingFlush?.cancel()
-            pendingFlush = nil
-            pendingMouseMove = nil
+            pointer.cancel()
             return
         }
         installKeyMonitorIfNeeded()
@@ -240,9 +238,7 @@ final class InputCaptureView: NSView {
     func stopKeyMonitoring() {
         removeKeyMonitor()
         releaseRemoteInput()
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        pendingMouseMove = nil
+        pointer.cancel()
     }
 
     private func installWindowObservers() {
@@ -264,7 +260,7 @@ final class InputCaptureView: NSView {
             queue: .main
         ) { [weak self] _ in
             guard let self else { return }
-            self.lastSentFlags = nil
+            self.pointer.resetFlags()
             if self.relativeMode {
                 self.warpToCenter()
                 self.ignoreNextRelativeMove = true
@@ -303,7 +299,7 @@ final class InputCaptureView: NSView {
             queue: .main
         ) { [weak self] _ in
             guard let self else { return }
-            self.lastSentFlags = nil
+            self.pointer.resetFlags()
             if self.relativeMode {
                 self.warpToCenter()
                 self.ignoreNextRelativeMove = true
@@ -327,9 +323,7 @@ final class InputCaptureView: NSView {
     /// Releases buttons/modifiers on the remote side when focus or the view
     /// goes away, so nothing sticks on the host.
     private func releaseRemoteInput() {
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        pendingMouseMove = nil
+        pointer.cancel()
         let keys = sentKeys
         sentKeys.removeAll()
         let buttons = sentButtons
@@ -346,8 +340,8 @@ final class InputCaptureView: NSView {
         for key in modifierKeys {
             onEvent?(.key(keyCode: key, down: false, flags: 0))
         }
-        lastSentFlags = 0
-        onEvent?(.flags(0))
+        pointer.sendFlags(0, force: true)
+        pointer.resetFlags()
     }
 
     override func updateTrackingAreas() {
@@ -407,7 +401,7 @@ final class InputCaptureView: NSView {
     }
 
     override func mouseExited(with event: NSEvent) {
-        flushPendingMouseMove()
+        pointer.flush()
         mouseInside = false
         updateCursorLayer()
     }
@@ -463,45 +457,14 @@ final class InputCaptureView: NSView {
             let x = Double((location.x - content.minX) / content.width)
             let y = Double((location.y - content.minY) / content.height)
             if x >= 0, x <= 1, y >= 0, y <= 1 {
-                let now = CFAbsoluteTimeGetCurrent()
-                if now - lastMouseMoveSentAt >= 0.008 {
-                    sendMouseMove(x, y)
-                } else {
-                    pendingMouseMove = (x, y)
-                    schedulePendingFlush()
-                }
+                pointer.sendMove(x: x, y: y)
             }
         } else {
             // Flush the last point inside the video so the remote cursor does
             // not stop short when the local pointer leaves the content.
-            flushPendingMouseMove()
+            pointer.flush()
         }
         updateCursorLayer()
-    }
-
-    private func sendMouseMove(_ x: Double, _ y: Double) {
-        pendingMouseMove = nil
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        lastMouseMoveSentAt = CFAbsoluteTimeGetCurrent()
-        onEvent?(.mouseMove(x: x, y: y))
-    }
-
-    private func schedulePendingFlush() {
-        pendingFlush?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            self?.pendingFlush = nil
-            self?.flushPendingMouseMove()
-        }
-        pendingFlush = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.012, execute: item)
-    }
-
-    private func flushPendingMouseMove() {
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        guard let pending = pendingMouseMove else { return }
-        sendMouseMove(pending.x, pending.y)
     }
 
     /// Sends the current pointer position ignoring the move throttle. Called
@@ -513,15 +476,12 @@ final class InputCaptureView: NSView {
         let x = Double((location.x - content.minX) / content.width)
         let y = Double((location.y - content.minY) / content.height)
         guard x >= 0, x <= 1, y >= 0, y <= 1 else { return false }
-        sendMouseMove(x, y)
+        pointer.sendMove(x: x, y: y, force: true)
         return true
     }
 
     private func sendFlagsIfNeeded(_ modifiers: NSEvent.ModifierFlags, force: Bool = false) {
-        let flags = InputInjector.protocolFlags(from: modifiers)
-        guard force || lastSentFlags != flags else { return }
-        lastSentFlags = flags
-        onEvent?(.flags(flags))
+        pointer.sendFlags(InputInjector.protocolFlags(from: modifiers), force: force)
     }
 
     private func beginButton(_ button: UInt8, event: NSEvent) {
@@ -563,7 +523,7 @@ final class InputCaptureView: NSView {
     }
 
     private func sendButton(_ button: UInt8, down: Bool, event: NSEvent) {
-        flushPendingMouseMove()
+        pointer.flush()
         let location = convert(event.locationInWindow, from: nil)
         if relativeMode {
             cursorPoint = CGPoint(x: bounds.midX, y: bounds.midY)
@@ -594,7 +554,7 @@ final class InputCaptureView: NSView {
         let location = convert(event.locationInWindow, from: nil)
         guard relativeMode || contentRect.contains(location) else { return }
         sendFlagsIfNeeded(event.modifierFlags, force: true)
-        flushPendingMouseMove()
+        pointer.flush()
         if relativeMode {
             warpToCenter()
         } else {
@@ -640,15 +600,16 @@ final class InputCaptureView: NSView {
             let flags = InputInjector.protocolFlags(from: event.modifierFlags)
             sentKeys.insert(event.keyCode)
             onEvent?(.key(keyCode: event.keyCode, down: true, flags: flags))
+            pointer.rememberFlags(flags)
             return nil
         case .keyUp:
             let flags = InputInjector.protocolFlags(from: event.modifierFlags)
             sentKeys.remove(event.keyCode)
             onEvent?(.key(keyCode: event.keyCode, down: false, flags: flags))
+            pointer.rememberFlags(flags)
             return nil
         case .flagsChanged:
             let flags = InputInjector.protocolFlags(from: event.modifierFlags)
-            lastSentFlags = flags
             if InputInjector.isModifierKey(event.keyCode) {
                 let down = modifierIsDown(keyCode: event.keyCode, flags: event.modifierFlags)
                 if event.keyCode != 0x39 {
@@ -662,6 +623,7 @@ final class InputCaptureView: NSView {
             } else {
                 onEvent?(.flags(flags))
             }
+            pointer.rememberFlags(flags)
             return nil
         default:
             return event

@@ -45,6 +45,7 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
     private var mouseOK = false
     private var mouseReason = ""
     private var keyboardOK = false
+    private var keyboardSkipped = false
     private var keyboardEvents = 0
     private var lastKeyFlags: CGEventFlags = []
     private var eventTap: CFMachPort?
@@ -880,6 +881,13 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
         }
     }
 
+    private func secureInputPID() -> pid_t? {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+              let pid = session["kCGSSessionSecureInputPID"] as? Int,
+              pid > 0 else { return nil }
+        return pid_t(pid)
+    }
+
     private func startKeyboardTap() -> Bool {
         let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
@@ -926,6 +934,11 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
     private func runKeyboardTest(_ completion: @escaping (Bool, String) -> Void) {
         keyboardEvents = 0
         lastKeyFlags = []
+        if let pid = secureInputPID() {
+            keyboardSkipped = true
+            completion(true, "键盘注入：系统 Secure Input 被进程 \(pid) 占用，本轮跳过；关闭密码/安全输入后重测")
+            return
+        }
         guard startKeyboardTap() else {
             completion(false, "键盘注入：无法创建事件监听")
             return

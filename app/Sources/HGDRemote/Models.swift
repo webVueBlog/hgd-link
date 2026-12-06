@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AppKit
 import CoreMedia
+import ServiceManagement
 import RemoteCore
 
 final class ClientUIState: ObservableObject {
@@ -27,6 +28,8 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     @Published var addresses: [String] = []
     @Published var hasScreenPermission = false
     @Published var hasAXPermission = false
+    @Published var launchAtLogin = false
+    @Published var autoStartHost = false
     @Published var transfers: [TransferProgress] = []
     @Published var toast: String?
 
@@ -40,8 +43,33 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         password = service.currentPassword
         addresses = service.localAddresses
         displays = DisplayInfo.queryAll()
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+        autoStartHost = UserDefaults.standard.bool(forKey: "hgd.autoStartHost")
+        loadSettings()
         refreshPermissions()
         startPermissionPolling()
+    }
+
+    var localHostName: String {
+        let name = ProcessInfo.processInfo.hostName
+        return name.hasSuffix(".local") ? name : "\(name).local"
+    }
+
+    private func loadSettings() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "hgd.quality") != nil,
+           let savedQuality = QualityPreset(rawValue: defaults.integer(forKey: "hgd.quality")) {
+            quality = savedQuality
+        }
+        let savedFPS = defaults.integer(forKey: "hgd.fps")
+        if [30, 60, 120].contains(savedFPS) { fps = savedFPS }
+        if defaults.object(forKey: "hgd.codec") != nil,
+           let savedCodec = CodecPreference(rawValue: defaults.integer(forKey: "hgd.codec")) {
+            codecPreference = savedCodec
+        }
+        if defaults.object(forKey: "hgd.audio") != nil { audioEnabled = defaults.bool(forKey: "hgd.audio") }
+        if defaults.object(forKey: "hgd.clipboard") != nil { clipboardEnabled = defaults.bool(forKey: "hgd.clipboard") }
+        applySettings()
     }
 
     deinit {
@@ -136,9 +164,15 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
             fps: fps,
             audioEnabled: audioEnabled,
             clipboardEnabled: clipboardEnabled,
-            preferredDisplayID: service.settings.preferredDisplayID,
+            preferredDisplayID: service.settingsSnapshot.preferredDisplayID,
             codecPreference: codecPreference
         ))
+        let defaults = UserDefaults.standard
+        defaults.set(quality.rawValue, forKey: "hgd.quality")
+        defaults.set(fps, forKey: "hgd.fps")
+        defaults.set(codecPreference.rawValue, forKey: "hgd.codec")
+        defaults.set(audioEnabled, forKey: "hgd.audio")
+        defaults.set(clipboardEnabled, forKey: "hgd.clipboard")
     }
 
     func disconnectClient() {
@@ -180,6 +214,39 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         return Permissions.hasAccessibility
     }
 
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLogin = enabled
+            UserDefaults.standard.set(enabled, forKey: "hgd.launchAtLogin")
+            showToast(enabled ? "已开启登录时启动" : "已关闭登录时启动")
+        } catch {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+            UserDefaults.standard.set(launchAtLogin, forKey: "hgd.launchAtLogin")
+            showToast("登录项设置失败：\(error.localizedDescription)")
+        }
+    }
+
+    func setAutoStartHost(_ enabled: Bool) {
+        autoStartHost = enabled
+        UserDefaults.standard.set(enabled, forKey: "hgd.autoStartHost")
+        if enabled && !isRunning {
+            start()
+        }
+        showToast(enabled ? "已开启自动托管：登录后自动启动主机" : "已关闭自动托管")
+    }
+
+    /// Called after app launch; starts the host when the user enabled
+    /// unattended access and the Screen Recording permission is present.
+    func autoStartIfNeeded() {
+        guard autoStartHost, !isRunning else { return }
+        start()
+    }
+
     /// Restart the installed app so a newly granted Screen Recording
     /// permission takes effect (macOS may not apply it to a running process).
     func restartApp() {
@@ -210,10 +277,13 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         showToast("连接码已刷新")
     }
 
-    func copy(_ text: String) {
+    func copy(_ text: String, concealed: Bool = false) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
+        if concealed {
+            pasteboard.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+        }
         showToast("已复制")
     }
 
@@ -225,7 +295,10 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     }
 
     func sendFiles(urls: [URL]) {
-        let files = urls.filter { $0.isFileURL }
+        let urls = urls.filter { $0.isFileURL }
+        let directories = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        let files = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true }
+        if !directories.isEmpty { showToast("暂不支持文件夹，请压缩后发送") }
         guard !files.isEmpty else { return }
         var started = 0
         let group = DispatchGroup()
@@ -320,6 +393,7 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
     @Published var autoReconnect = true
     @Published var volume: Double = 0.8
     @Published var isLocalConnection = false
+    @Published var clipboardEnabled = true
     @Published var probing = false
     @Published var probeMessage: String?
     @Published var probeSucceeded = false
@@ -337,6 +411,14 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
     init(service: ClientService = ClientService()) {
         self.service = service
         self.service.delegate = self
+        clipboardEnabled = UserDefaults.standard.object(forKey: "hgd.clientClipboard") as? Bool ?? true
+        service.setClipboardEnabled(clipboardEnabled)
+    }
+
+    func setClipboardEnabled(_ enabled: Bool) {
+        clipboardEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "hgd.clientClipboard")
+        service.setClipboardEnabled(enabled)
     }
 
     var isConnected: Bool {
@@ -413,6 +495,7 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
         probeSucceeded = false
         isLocalConnection = Self.isLocalHost(trimmed)
         service.setVolume(volume)
+        service.setClipboardEnabled(clipboardEnabled)
         service.connect(host: trimmed, password: password, controlPort: port, autoReconnect: autoReconnect)
     }
 
@@ -457,7 +540,10 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
     }
 
     func sendFiles(urls: [URL]) {
-        let files = urls.filter { $0.isFileURL }
+        let urls = urls.filter { $0.isFileURL }
+        let directories = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        let files = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true }
+        if !directories.isEmpty { showToast("暂不支持文件夹，请压缩后发送") }
         guard !files.isEmpty else { return }
         var started = 0
         let group = DispatchGroup()

@@ -86,3 +86,15 @@ event tap checking the `0x48474452` tag, and `⌃⌘Q`.
 The numbers are measured, not theoretical. Actual LAN throughput depends on the
 router, Wi-Fi, and motion in the captured screen; a static screen uses far less
 than the configured bitrate.
+
+## v1.1.0 update (2026-12-06)
+
+The site and README were updated for v1.1.0:
+
+- 4K naming corrected: the measured macOS row is **2704×1756 (4.7 MP) @60**, not 3840×2160. The highest 4K preset exists but was not tested on a 4K display.
+- New: saved devices/address book with codes in the Keychain; unattended (launch at login + auto-start host + waiting keep-awake); continuous reconnect; `.local` hostname; clipboard Concealed/Transient filter and client toggle; host settings persistence.
+- Acceptance counts now 18 ✅ / 4 ⚠️ / 3 ❌ on the 25-row site table. The two new ⚠️ are saved devices and unattended access (implemented; need two-Mac/login/TCC real-world acceptance).
+- 13 unit tests (`swift test`) cover framing, HMAC vector, video/audio headers, input events, display lists, quality presets, clipboard, and the pointer dispatcher.
+- Self-test: PASS with a **Secure Input skip** note when a password field holds system Secure Input (macOS discards synthetic keyboard events; this is not an app bug). Close the password/secure field to rerun the keyboard case.
+- Critical security limitations remain and are documented in SECURITY.md: 6-digit offline-crackable code, unencrypted transport, token reuse, no host authentication, silent takeover, file auto-accept. Trusted LAN/VPN only.
+- TCC (normal double-click registration), two-Mac physical testing, and Windows full parity remain blocked by the user's system/hardware (no fake checks).

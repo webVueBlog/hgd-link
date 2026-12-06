@@ -15,6 +15,11 @@ let package = Package(
             name: "HGDRemote",
             dependencies: ["RemoteCore"],
             path: "Sources/HGDRemote"
+        ),
+        .testTarget(
+            name: "RemoteCoreTests",
+            dependencies: ["RemoteCore"],
+            path: "Tests/RemoteCoreTests"
         )
     ]
 )

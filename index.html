@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HGD Link · 免费高清远控</title>
-  <meta name="description" content="HGD Link（HGD 高清远控）：免费、局域网直连、4K/60 与 120fps 链路、键鼠/文件/剪贴板/声音。macOS 版可下载，Windows 版构建中。">
+  <meta name="description" content="HGD Link（HGD 高清远控）：免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路、键鼠/文件/剪贴板/声音。macOS 版可下载，Windows 版构建中。">
   <link rel="icon" href="assets/app-icon-64.png">
   <link rel="apple-touch-icon" href="assets/app-icon-256.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="canonical" href="https://webvueblog.github.io/hgd-link/">
   <meta property="og:title" content="HGD Link · 免费高清远控">
-  <meta property="og:description" content="免费、局域网直连、4K/60 与 120fps 链路的开源远程桌面。macOS 已可下载，Windows 主机+客户端完整对等移植中。">
+  <meta property="og:description" content="免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路的开源远程桌面。macOS 已可下载，Windows 主机+客户端完整对等移植中。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://webvueblog.github.io/hgd-link/">
   <meta property="og:image" content="https://webvueblog.github.io/hgd-link/assets/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HGD Link · 免费高清远控">
-  <meta name="twitter:description" content="免费开源的局域网远控：macOS 4K/60、120fps 链路；Windows 版招募贡献者。">
+  <meta name="twitter:description" content="免费开源的局域网远控：macOS 4.7MP/60 实测、120fps 链路；Windows 版招募贡献者。">
   <meta name="twitter:image" content="https://webvueblog.github.io/hgd-link/assets/social-card.png">
 </head>
 <body id="top">
@@ -40,9 +40,9 @@
   <main>
     <section class="hero wrap">
       <div class="hero-copy reveal">
-        <div class="eyebrow"><span class="dot"></span> FREE · LOCAL-FIRST · 4K/60</div>
+        <div class="eyebrow"><span class="dot"></span> FREE · LOCAL-FIRST · 4.7MP/60</div>
         <h1>把另一台电脑，<br><span class="grad">拉到眼前。</span></h1>
-        <p class="lead">免费、局域网直连、硬件编解码。4K/60、120fps 链路、鼠标键盘、文件、剪贴板、系统声音，一套 App 同时做主机和控制端。macOS 已可下载，Windows 版构建中。</p>
+        <p class="lead">免费、局域网直连、硬件编解码。4.7MP/60 实测（最高 4K 预设）、120fps 链路、鼠标键盘、文件、剪贴板、系统声音，一套 App 同时做主机和控制端。macOS 已可下载，Windows 版构建中。</p>
         <div class="hero-actions">
           <a class="btn" href="#download">下载 macOS 版 <span class="arrow">↓</span></a>
           <a class="btn btn-ghost" href="#acceptance">查看逐项验收</a>
@@ -79,7 +79,7 @@
           <div class="card-icon">◈</div>
           <h3>高清高帧率</h3>
           <p>原生分辨率采集，HEVC/H.264 硬件编码。画质 流畅 / 均衡 / 高清 / 极致，帧率 30 / 60 / 120。</p>
-          <ul><li>4K/60 实测 49–57 fps，0 丢帧</li><li>1080p120 编码 128 fps</li><li>UDP 视频分片，低延迟重组</li></ul>
+          <ul><li>2704×1756（4.7MP）@60 实测 49–57 fps，0 丢帧</li><li>1080p120 编码 128 fps</li><li>UDP 视频分片，低延迟重组</li></ul>
         </article>
         <article class="card reveal">
           <div class="card-icon">⌘</div>
@@ -111,6 +111,12 @@
           <p>HMAC 挑战响应认证、连接码持久化、认证限速、10 秒超时、断线指数退避重连、新设备接管旧会话。</p>
           <ul><li>连接码重启不变</li><li>旧会话不会被锁死</li><li>心跳超时自动释放</li></ul>
         </article>
+        <article class="card reveal">
+          <div class="card-icon">▤</div>
+          <h3>两台电脑，日常可用</h3>
+          <p>保存设备/地址簿（连接码进 Keychain）、主机登录自启与自动托管、断线持续重连、`.local` 主机名、剪贴板敏感内容过滤。</p>
+          <ul><li>地址簿 + 一键连接</li><li>无人值守：登录后自动托管</li><li>等待连接时防休眠；客户端可关闭剪贴板同步</li></ul>
+        </article>
       </div>
     </section>
 
@@ -130,7 +136,7 @@
         <table>
           <thead><tr><th>场景</th><th>结果</th><th>说明</th></tr></thead>
           <tbody>
-            <tr><td>4K 2704×1756 @60</td><td><span class="ok">49–57 fps · 0 丢帧</span></td><td>HEVC，RTT 0.2–0.9 ms；静态画面实际 1–5 Mbps（配置 60 Mbps）</td></tr>
+            <tr><td>4.7MP 2704×1756 @60</td><td><span class="ok">49–57 fps · 0 丢帧</span></td><td>HEVC，RTT 0.2–0.9 ms；静态画面实际 1–5 Mbps（配置 60 Mbps）</td></tr>
             <tr><td>1080p 1920×1246 @60</td><td><span class="ok">51–57 fps · 0 丢帧</span></td><td>RTT &lt;2 ms；配置 16 Mbps</td></tr>
             <tr><td>1080p @120 编码</td><td><span class="ok">128.1 fps</span></td><td>VideoToolbox 硬件编码吞吐</td></tr>
             <tr><td>1440p @120 编码</td><td><span class="ok">96.5 fps</span></td><td>M1 Pro 硬件吞吐上限附近</td></tr>
@@ -139,6 +145,11 @@
             <tr><td>音频</td><td><span class="ok">48 kHz · 50 包/秒</span></td><td>立体声 PCM，实测 48000 帧/秒渲染</td></tr>
             <tr><td>CPU / 内存</td><td><span class="ok">约 8–10% · 50 MB</span></td><td>1080p60 自测进程平均值；4K 更高</td></tr>
             <tr><td>120 fps 端到端</td><td><span class="warn">受显示器/硬件限制</span></td><td>本机显示器 60 Hz；4.7 MP 编码约 76 fps</td></tr>
+            <tr><td>21</td><td>保存设备 / 地址簿</td><td><span class="pill warn">⚠️ 部分</span></td><td>UI + Keychain 已实现；双机实机待验收</td></tr>
+            <tr><td>22</td><td>无人值守 / 登录自启</td><td><span class="pill warn">⚠️ 部分</span></td><td>login item + 自动托管已实现；需真实登录/TCC 验收</td></tr>
+            <tr><td>23</td><td>断线持续重连</td><td><span class="pill ok">✅ 通过</span></td><td>1/2/4/8s 退避持续重试；可手动断开</td></tr>
+            <tr><td>24</td><td>.local 主机名</td><td><span class="pill ok">✅ 通过</span></td><td>主机面板显示/复制；DHCP 换 IP 可用</td></tr>
+            <tr><td>25</td><td>剪贴板隐私</td><td><span class="pill ok">✅ 通过</span></td><td>跳过 Concealed/Transient；客户端可关闭同步</td></tr>
           </tbody>
         </table>
       </div>
@@ -161,7 +172,7 @@
         <table class="acceptance">
           <thead><tr><th>#</th><th>功能</th><th>状态</th><th>证据 / 说明</th></tr></thead>
           <tbody>
-            <tr><td>01</td><td>4K/60 视频链路</td><td><span class="pill ok">✅ 通过</span></td><td>2704×1756@60，49–57 fps，0 丢帧</td></tr>
+            <tr><td>01</td><td>4.7MP/60 视频链路（最高 4K 预设）</td><td><span class="pill ok">✅ 通过</span></td><td>2704×1756@60，49–57 fps，0 丢帧</td></tr>
             <tr><td>02</td><td>HEVC / H.264 硬件编解码</td><td><span class="pill ok">✅ 通过</span></td><td>自动优先 HEVC，H.264 回退自测通过</td></tr>
             <tr><td>03</td><td>1080p / 60 视频</td><td><span class="pill ok">✅ 通过</span></td><td>51–57 fps，RTT &lt;2 ms</td></tr>
             <tr><td>04</td><td>120 fps 编码链路</td><td><span class="pill ok">✅ 通过</span></td><td>1080p120 128 fps；1440p120 96.5 fps</td></tr>
@@ -276,12 +287,12 @@
             <span class="pill ok">✅ 可用</span>
           </div>
           <ul class="dl-list">
-            <li>版本 1.0.0 · 1.7 MB · 免费</li>
+            <li>版本 1.1.0 · 1.7 MB · 免费</li>
             <li>主机 + 控制端同一个 App</li>
-            <li>4K/60、120fps 链路、键鼠/文件/剪贴板/声音</li>
+            <li>4.7MP/60 实测、120fps 链路、键鼠/文件/剪贴板/声音</li>
             <li>ad-hoc 签名：首次打开请右键 → 打开；权限需在系统设置登记</li>
           </ul>
-          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.0.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
+          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.1.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
           <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包功能与验收页一致。</p>
           <p class="fine"><a class="text-link" href="https://github.com/webVueBlog/hgd-link/releases/latest">GitHub Release / 源码 →</a></p>
         </article>
@@ -312,6 +323,9 @@
           <li>回到 App 权限卡点「重启 App」，再启动主机。</li>
         </ol>
         <p class="fine">如果系统设置里已有旧的 HGD远程 开关但仍显示未授权：先 <b>–</b> 删除旧条目，再 <b>+</b> 添加当前 App。TCC 按签名识别，旧开关不会自动套到新构建。</p>
+        <div class="callout" style="margin-top:14px">
+          <b>安全边界：</b>仅用于可信局域网。连接未加密；6 位连接码不抗离线爆破；对端发来的文件会自动落入接收目录。公网/远程访问请使用 VPN/Tailscale，不要端口映射到公网。密码管理器标记的剪贴板内容默认不同步。
+        </div>
       </div>
     </section>
 
@@ -340,7 +354,7 @@
         <article class="card reveal">
           <h3>已经做到的</h3>
           <ul class="issues good-list">
-            <li>4K/60、1080p120 编码、音频、文件、剪贴板、输入、自测全部可复现</li>
+            <li>4.7MP/60 实测、1080p120 编码、音频、文件、剪贴板、输入、自测全部可复现</li>
             <li>本机自控：安装版实测窗口隐藏、标记注入、快捷键恢复</li>
             <li>权限不再自动弹窗；轮询 + 路径 + 重启按钮</li>
             <li>剪贴板大图不再堵输入；安装包只剩一份 App</li>

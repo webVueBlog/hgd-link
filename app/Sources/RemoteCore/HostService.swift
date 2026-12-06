@@ -115,6 +115,10 @@ public final class HostService {
     }
 
     public private(set) var settings: HostSettings
+    /// Thread-safe snapshot for UI reads. Never call from `controlQueue`.
+    public var settingsSnapshot: HostSettings {
+        controlQueue.sync { settings }
+    }
     public private(set) var password: String
     public private(set) var displays: [DisplayInfo] = []
 
@@ -138,6 +142,7 @@ public final class HostService {
     private var pendingFileConnections: [TCPConnection] = []
 
     private var capture: CaptureEngine?
+    private var captureRetryCount = 0
     private var encoder: VideoEncoder?
     private var audioEncoder: AudioCaptureEncoder?
     private var injector: InputInjector?
@@ -149,6 +154,7 @@ public final class HostService {
     private var isRunning = false
     private var currentDisplayID: CGDirectDisplayID?
     private var userActivity: NSObjectProtocol?
+    private var waitingActivity: NSObjectProtocol?
     private var screenObserver: NSObjectProtocol?
 
     private struct AuthFailureRecord {
@@ -282,6 +288,7 @@ public final class HostService {
             startStatsTimer()
 
             state = .waiting
+            beginWaitingKeepAwake()
             log("主机已就绪，控制端口 \(Self.controlPort)，视频端口 \(Self.videoPort)")
         }
     }
@@ -310,6 +317,7 @@ public final class HostService {
             }
             self.pendingSessions.removeAll()
             self.currentDisplayID = nil
+            self.endWaitingKeepAwake()
             if let screenObserver = self.screenObserver {
                 NotificationCenter.default.removeObserver(screenObserver)
                 self.screenObserver = nil
@@ -629,6 +637,7 @@ public final class HostService {
         session.connection.send(MessageChannel.frame(.authResult, writer.data))
 
         state = .connected(client: session.name)
+        captureRetryCount = 0
         log("控制端 \(session.name) 已连接")
         beginKeepAwake()
         if !Permissions.hasAccessibility {
@@ -664,7 +673,6 @@ public final class HostService {
             guard displays.contains(where: { $0.id == displayID }) else { return }
             settings.preferredDisplayID = displayID
             let target = CGDirectDisplayID(displayID)
-            injector?.updateDisplay(target)
             log("切换到显示器 \(displayID)")
             startPipeline(displayID: target, videoDestination: currentDestination(), audioDestination: currentAudioDestination())
 
@@ -767,9 +775,12 @@ public final class HostService {
         stopPipeline()
 
         currentDisplayID = display.id
-        injector?.releaseAll()
-        injector = InputInjector(displayID: display.id)
-        injector?.updateDisplay(display.id)
+        settings.preferredDisplayID = display.id
+        if let injector {
+            injector.reset(displayID: display.id)
+        } else {
+            injector = InputInjector(displayID: display.id)
+        }
 
         var displayWriter = ByteWriter()
         displayWriter.u32(display.id)
@@ -870,7 +881,7 @@ public final class HostService {
         capture.onError = { [weak self] message in
             guard let self else { return }
             self.controlQueue.async {
-                self.sendNotice("屏幕采集错误：\(message)")
+                self.handleCaptureError(message)
             }
         }
 
@@ -901,6 +912,26 @@ public final class HostService {
         }
     }
 
+    private func handleCaptureError(_ message: String) {
+        log("屏幕采集错误：\(message)")
+        guard isRunning, let session = activeSession else { return }
+        captureRetryCount += 1
+        guard captureRetryCount <= 3 else {
+            sendNotice("屏幕采集失败：\(message)；请检查屏幕录制权限与共享显示器")
+            return
+        }
+        sendNotice("屏幕采集异常，正在恢复画面…")
+        let target = currentDisplayID ?? settings.preferredDisplayID ?? CGMainDisplayID()
+        let videoDestination = currentDestination()
+        let audioDestination = currentAudioDestination()
+        controlQueue.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            guard let self, self.activeSession === session, self.isRunning else { return }
+            self.startPipeline(displayID: target,
+                               videoDestination: videoDestination,
+                               audioDestination: audioDestination)
+        }
+    }
+
     private func stopPipeline() {
         let captureToStop = capture
         let encoderToStop = encoder
@@ -909,6 +940,8 @@ public final class HostService {
             videoContext = nil
             videoReadyFlag = false
             formatSentFlag = false
+            cachedKeyframe = nil
+            awaitingFreshIDR = false
         }
         audioQueue.sync {
             audioContext = nil
@@ -1178,6 +1211,21 @@ public final class HostService {
         var writer = ByteWriter()
         writer.string(text)
         session.connection.send(MessageChannel.frame(.notice, writer.data))
+    }
+
+    private func beginWaitingKeepAwake() {
+        guard waitingActivity == nil else { return }
+        waitingActivity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled, .idleDisplaySleepDisabled],
+            reason: "HGD Link 正在等待控制端连接"
+        )
+    }
+
+    private func endWaitingKeepAwake() {
+        if let waitingActivity {
+            ProcessInfo.processInfo.endActivity(waitingActivity)
+            self.waitingActivity = nil
+        }
     }
 
     private func beginKeepAwake() {

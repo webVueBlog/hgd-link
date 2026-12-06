@@ -17,6 +17,9 @@ struct ClientPane: View {
     @State private var hideChromeWorkItem: DispatchWorkItem?
     @State private var lastMouseActivity = Date.distantPast
     @State private var escapeMonitor: Any?
+    @StateObject private var savedHosts = SavedHostStore.shared
+    @State private var showSaveHost = false
+    @State private var saveHostName = ""
 
     var body: some View {
         Group {
@@ -103,7 +106,13 @@ struct ClientPane: View {
                     Text("同一局域网内输入主机地址与连接码，即可高清高帧率控制")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
+                    Text("仅连接你信任的局域网主机；连接未加密，远程访问建议使用 VPN。")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(Theme.warn.opacity(0.9))
+                        .multilineTextAlignment(.center)
                 }
+
+                savedHostsBar
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: 14) {
@@ -130,6 +139,22 @@ struct ClientPane: View {
                                 onSubmit: connect
                             )
                             .onChange(of: password) { _, _ in model.clearProbeResult() }
+                        }
+
+                        HStack(spacing: 10) {
+                            Button {
+                                saveHostName = model.hostName.isEmpty ? host : model.hostName
+                                showSaveHost = true
+                            } label: {
+                                Label("保存当前设备", systemImage: "bookmark")
+                                    .font(.system(size: 10.5, weight: .medium))
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Theme.accent)
+                            Spacer()
+                            Text("连接码存入钥匙串")
+                                .font(.system(size: 9))
+                                .foregroundStyle(.secondary)
                         }
 
                         HStack(spacing: 8) {
@@ -182,7 +207,18 @@ struct ClientPane: View {
                         .disabled(model.isBusy)
 
                         Toggle(isOn: $model.autoReconnect) {
-                            Text("连接失败或断线后自动重试（最多 3 次）")
+                            Text("断线后持续自动重连（可手动断开）")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+
+                        Toggle(isOn: Binding(
+                            get: { model.clipboardEnabled },
+                            set: { model.setClipboardEnabled($0) }
+                        )) {
+                            Text("同步剪贴板（关闭可防止密码管理器内容外发）")
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(.secondary)
                         }
@@ -211,6 +247,76 @@ struct ClientPane: View {
             }
             .padding(.vertical, 20)
         }
+        .alert("保存当前设备", isPresented: $showSaveHost) {
+            TextField("设备名称", text: $saveHostName)
+            Button("保存") {
+                let trimmedHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmedHost.isEmpty else {
+                    model.showToast("请先填写主机地址")
+                    return
+                }
+                let portValue = UInt16(port.trimmingCharacters(in: .whitespaces)) ?? HostService.controlPort
+                savedHosts.add(name: saveHostName, host: trimmedHost, port: portValue, code: password)
+                model.showToast("已保存设备")
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("连接码会存入登录钥匙串，不写入明文配置；主机更换连接码后需要重新保存。")
+        }
+    }
+
+    @ViewBuilder
+    private var savedHostsBar: some View {
+        if !savedHosts.hosts.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("已保存设备")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(savedHosts.hosts) { saved in
+                            Button {
+                                applySavedHost(saved)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(saved.name)
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .lineLimit(1)
+                                    Text("\(saved.host):\(saved.port)")
+                                        .font(.system(size: 8.5, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(Color.white.opacity(0.06))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("删除设备", role: .destructive) {
+                                    savedHosts.remove(saved)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(width: 380, alignment: .leading)
+        }
+    }
+
+    private func applySavedHost(_ saved: SavedHost) {
+        host = saved.host
+        port = String(saved.port)
+        password = savedHosts.code(for: saved) ?? ""
+        model.clearProbeResult()
     }
 
     private func hint(_ icon: String, _ text: String) -> some View {

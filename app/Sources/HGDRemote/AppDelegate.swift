@@ -35,6 +35,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         setupStatusItem()
         NSApp.activate(ignoringOtherApps: true)
+
+        // Unattended access: if enabled, start the host after launch.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            HostViewModel.shared.autoStartIfNeeded()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -21,13 +21,15 @@ final class SelfControlController: ObservableObject {
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
     private var stateSubscription: AnyCancellable?
-    private var lastSentFlags: UInt8?
-    private var lastMoveSentAt: CFAbsoluteTime = 0
-    private var pendingMove: (x: Double, y: Double)?
-    private var pendingFlush: DispatchWorkItem?
+    private let pointer = PointerEventDispatcher()
+    private var heldButtons: Set<UInt8> = []
     private var tapFailures = 0
 
-    private init() {}
+    private init() {
+        pointer.onEvent = { [weak self] event in
+            self?.model.sendInput(event)
+        }
+    }
 
     @discardableResult
     func start() -> Bool {
@@ -79,7 +81,8 @@ final class SelfControlController: ObservableObject {
 
         isActive = true
         tapFailures = 0
-        lastSentFlags = nil
+        pointer.resetFlags()
+        heldButtons.removeAll()
         stateSubscription = model.$state.sink { [weak self] state in
             guard let self else { return }
             if self.isActive, !Self.isConnected(state) {
@@ -94,9 +97,9 @@ final class SelfControlController: ObservableObject {
         isActive = false
         stateSubscription?.cancel()
         stateSubscription = nil
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        pendingMove = nil
+        releaseHeldButtons()
+        pointer.cancel()
+        pointer.resetFlags()
         removeTap()
         statusPanel?.close()
         statusPanel = nil
@@ -227,14 +230,23 @@ final class SelfControlController: ObservableObject {
             return Unmanaged.passUnretained(event)
         }
 
-        guard let bounds = activeDisplayBounds() else { return nil }
+        guard let bounds = activeDisplayBounds() else {
+            // Never swallow the user's mouse when we can no longer target the
+            // main display; stop self-control and pass the event through.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.model.showToast("共享显示器已变化，已退出本机自控")
+                self.stop()
+            }
+            return Unmanaged.passUnretained(event)
+        }
         let point = event.location
         let x = min(max((point.x - bounds.minX) / bounds.width, 0), 1)
         let y = min(max((point.y - bounds.minY) / bounds.height, 0), 1)
 
         switch type {
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
-            forwardMove(x: Double(x), y: Double(y))
+            pointer.sendMove(x: Double(x), y: Double(y))
         case .leftMouseDown, .leftMouseUp:
             forwardButton(button: 0, down: type == .leftMouseDown,
                           x: Double(x), y: Double(y), event: event)
@@ -257,54 +269,24 @@ final class SelfControlController: ObservableObject {
         return CGDisplayBounds(CGMainDisplayID())
     }
 
-    private func forwardMove(x: Double, y: Double) {
-        let now = CFAbsoluteTimeGetCurrent()
-        if now - lastMoveSentAt >= 0.008 {
-            sendMove(x: x, y: y)
-        } else {
-            pendingMove = (x, y)
-            scheduleFlush()
-        }
-    }
-
-    private func sendMove(x: Double, y: Double) {
-        pendingMove = nil
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        lastMoveSentAt = CFAbsoluteTimeGetCurrent()
-        model.sendInput(.mouseMove(x: x, y: y))
-    }
-
-    private func scheduleFlush() {
-        pendingFlush?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            guard let self, let pending = self.pendingMove else { return }
-            self.sendMove(x: pending.x, y: pending.y)
-        }
-        pendingFlush = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.012, execute: item)
-    }
-
-    private func flushPendingMove() {
-        pendingFlush?.cancel()
-        pendingFlush = nil
-        guard let pending = pendingMove else { return }
-        sendMove(x: pending.x, y: pending.y)
-    }
-
     private func forwardButton(button: UInt8, down: Bool, x: Double, y: Double, event: CGEvent) {
-        flushPendingMove()
-        sendFlags(event.flags, force: true)
-        sendMove(x: x, y: y)
+        pointer.flush()
+        pointer.sendFlags(InputInjector.protocolFlags(from: event.flags), force: true)
+        pointer.sendMove(x: x, y: y, force: true)
+        if down {
+            heldButtons.insert(button)
+        } else {
+            heldButtons.remove(button)
+        }
         let click = event.getIntegerValueField(.mouseEventClickState)
         let clickCount = UInt8(clamping: max(1, Int(click)))
         model.sendInput(.mouseButton(button: button, down: down, clickCount: clickCount))
     }
 
     private func forwardScroll(x: Double, y: Double, event: CGEvent) {
-        flushPendingMove()
-        sendFlags(event.flags, force: true)
-        sendMove(x: x, y: y)
+        pointer.flush()
+        pointer.sendFlags(InputInjector.protocolFlags(from: event.flags), force: true)
+        pointer.sendMove(x: x, y: y, force: true)
         let nsEvent = NSEvent(cgEvent: event)
         let factor = (nsEvent?.hasPreciseScrollingDeltas ?? false) ? 1.0 : 10.0
         let dx = Double(nsEvent?.scrollingDeltaX ?? 0) * factor
@@ -313,10 +295,11 @@ final class SelfControlController: ObservableObject {
         model.sendInput(.scroll(dx: dx, dy: dy))
     }
 
-    private func sendFlags(_ flags: CGEventFlags, force: Bool = false) {
-        let byte = InputInjector.protocolFlags(from: flags)
-        guard force || lastSentFlags != byte else { return }
-        lastSentFlags = byte
-        model.sendInput(.flags(byte))
+    private func releaseHeldButtons() {
+        guard !heldButtons.isEmpty else { return }
+        for button in heldButtons {
+            model.sendInput(.mouseButton(button: button, down: false, clickCount: 1))
+        }
+        heldButtons.removeAll()
     }
 }

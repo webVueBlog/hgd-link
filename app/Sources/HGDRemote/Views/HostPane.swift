@@ -14,6 +14,7 @@ struct HostPane: View {
             VStack(spacing: 16) {
                 statusCard
                 connectionCard
+                unattendedCard
                 if !model.transfers.isEmpty {
                     transfersCard
                 }
@@ -179,6 +180,9 @@ struct HostPane: View {
                 KVRow(key: "局域网地址", value: model.primaryAddress, mono: true, copyable: true) {
                     model.copy(model.primaryAddress)
                 }
+                KVRow(key: "主机名", value: model.localHostName, mono: true, copyable: true) {
+                    model.copy(model.localHostName)
+                }
                 KVRow(key: "控制端口", value: "\(HostService.controlPort)", mono: true, copyable: true) {
                     model.copy("\(HostService.controlPort)")
                 }
@@ -222,10 +226,10 @@ struct HostPane: View {
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    model.copy(model.password)
+                    model.copy(model.password, concealed: true)
                 }
 
-                Text("在控制端输入该地址与连接码即可建立连接。连接码会保存在本机，重启 App 后仍然有效；点刷新按钮可更换，旧码立即失效。")
+                Text("在控制端输入该地址与连接码即可建立连接。连接码会保存在本机，重启 App 后仍然有效；刷新后新连接需使用新码，已连接的会话需要手动断开。")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -296,7 +300,7 @@ struct HostPane: View {
                     .labelsHidden()
                     .onChange(of: model.fps) { _, _ in model.applySettings() }
                     if model.fps >= 120 {
-                        Text("120fps 需要 120Hz 显示器与足够编码吞吐；M1 Pro 实测 1440p≈96fps、4K≈76fps，超出会按实际能力出帧。")
+                        Text("120fps 需要 120Hz 显示器与足够编码吞吐；M1 Pro 实测 1440p≈96fps、2704×1756（4.7MP）≈76fps，超出会按实际能力出帧。")
                             .font(.system(size: 9))
                             .foregroundStyle(Theme.warn.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
@@ -344,6 +348,35 @@ struct HostPane: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private var unattendedCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 7) {
+                    Image(systemName: "power")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                    Text("无人值守")
+                        .font(.system(size: 12.5, weight: .semibold))
+                    Spacer()
+                }
+                Toggle("登录时启动 HGD Link", isOn: Binding(
+                    get: { model.launchAtLogin },
+                    set: { model.setLaunchAtLogin($0) }
+                ))
+                Toggle("启动后自动开始托管", isOn: Binding(
+                    get: { model.autoStartHost },
+                    set: { model.setAutoStartHost($0) }
+                ))
+                Text("需要屏幕录制 + 辅助功能授权。主机保持运行后，另一台电脑可随时连接。")
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
         }
     }
 

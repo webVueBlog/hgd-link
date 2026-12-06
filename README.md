@@ -4,7 +4,7 @@
 
 # HGD Link
 
-**免费、局域网直连、4K/60 与 120fps 链路的开源远程桌面。**
+**免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路的开源远程桌面。**
 
 macOS 版已可下载 · Windows 版完整对等移植进行中 · MIT License
 
@@ -14,7 +14,7 @@ macOS 版已可下载 · Windows 版完整对等移植进行中 · MIT License
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
-[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.0.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions)
+[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions)
 
 </div>
 
@@ -30,7 +30,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
         → AVSampleBufferDisplayLayer 渲染
 ```
 
-目标不是做一个“能连上”的远控，而是做一个 **免费、4K/60、可玩 120fps、输入跟手** 的局域网远控。macOS 版已经能日常使用；Windows 版按 **主机 + 客户端完整对等** 推进，接受社区贡献。
+目标不是做一个“能连上”的远控，而是做一个 **免费、4.7MP/60 实测、可玩 120fps、输入跟手** 的局域网远控。macOS 版已经能日常使用；Windows 版按 **主机 + 客户端完整对等** 推进，接受社区贡献。
 
 ## 已实现
 
@@ -41,7 +41,9 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 - **系统声音**：48 kHz 立体声 PCM；客户端音量/静音；设备切换自动恢复；3 帧预缓冲 + 200 ms 队列上限
 - **文件与剪贴板**：双向文件（拖拽/多选/进度/取消/断线清理）；文本 + PNG 图片剪贴板；大图走独立 file 通道
 - **多显示器**：热插拔发现；两端都可切换共享屏；当前共享屏实时同步
-- **连接可靠性**：HMAC 挑战响应、连接码持久化、认证限速、10 秒超时、断线指数退避重连、新设备接管旧会话
+- **连接可靠性**：HMAC 挑战响应、连接码持久化、认证限速、10 秒超时、断线持续自动重连、新设备接管旧会话
+- **两台电脑日常使用**：保存设备/地址簿，连接码存入登录钥匙串；主机显示 `.local` 主机名（DHCP 换 IP 也能连）；登录时启动 + 自动托管 + 等待连接时防休眠
+- **剪贴板隐私**：跳过密码管理器标记的 Concealed/Transient 内容；控制端可单独关闭同步；复制连接码标记为 Concealed
 - **权限体验**：不自动弹系统授权框；2 秒轮询状态；显示当前 App 路径；可重启 App 生效
 - **桌面体验**：菜单栏常驻、窗口尺寸记忆、全屏自动隐藏工具栏、控制期间防休眠、实时 FPS/码率/RTT/丢帧统计
 
@@ -49,7 +51,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 
 | 场景 | 结果 |
 | --- | --- |
-| 4K 2704×1756 @60 | **49–57 fps，0 丢帧，RTT 0.2–0.9 ms** |
+| 4.7MP 2704×1756 @60 | **49–57 fps，0 丢帧，RTT 0.2–0.9 ms（最高 4K 预设未在 4K 屏实测）** |
 | 1080p 1920×1246 @60 | 51–57 fps，RTT <2 ms |
 | 1080p @120 编码 | 128.1 fps |
 | 1440p @120 编码 | 96.5 fps |
@@ -66,8 +68,8 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 
 | 状态 | 数量 | 说明 |
 | --- | --- | --- |
-| ✅ 通过 | 15 | 有自测或实机证据 |
-| ⚠️ 部分 | 2 | 120fps 端到端受 60Hz/编码吞吐限制；全量架构拆分未做 |
+| ✅ 通过 | 18 | 有自测或实机证据 |
+| ⚠️ 部分 | 4 | 120fps 端到端受 60Hz/编码吞吐限制；全量架构拆分未做 |
 | ❌ 阻塞 | 3 | 双击启动 TCC 需一次系统设置 –/+；两台 Mac 实机缺硬件；Windows 版缺 Windows 环境 |
 
 **不造假打勾**：TCC 是 macOS 按代码签名识别的安全边界；两台 Mac 和 Windows 需要真实硬件/系统环境。相关事项已拆成公开 issue，欢迎有条件的贡献者认领。
@@ -95,6 +97,7 @@ swift build -c release
 
 ```bash
 cd app
+swift test
 HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
 # 可选：
 HGD_TEST_QUALITY=3 HGD_TEST_FPS=60 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
@@ -146,6 +149,10 @@ UI (SwiftUI/AppKit)
 └── .github/              Issue/PR 模板、CODEOWNERS
 ```
 
+## AI review agents
+
+The repo includes read-only review agents in `.zcode/agents/` (architecture, product, performance, security, QA, Windows, release). See [docs/AGENTS.md](docs/AGENTS.md). They are used before releases; they do not edit code or bypass TCC.
+
 ## 参与贡献
 
 这个项目希望成为一个 **社区共同维护** 的远控工具：
@@ -160,7 +167,7 @@ UI (SwiftUI/AppKit)
 
 ## 安全与隐私
 
-- 设计场景是 **可信局域网**；HMAC 认证 + UDP token，但 **没有传输加密**。不要直接把端口暴露到公网。
+- 设计场景是 **可信局域网**；HMAC 认证 + UDP token，但 **没有传输加密**。6 位连接码不抗离线爆破，对端发来的文件会自动接收；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
 - 剪贴板、文件、输入注入都具备真实权限；只连接你信任的主机。
 - 漏洞请通过 GitHub Security Advisories 私下报告，见 [SECURITY.md](SECURITY.md)。
 

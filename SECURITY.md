@@ -8,6 +8,33 @@
 | main branch | ✅ |
 | Windows | Not released |
 
+## Critical known limitations (v1.1.0)
+
+These are **not** fixed yet; do not treat HGD Link as secure on a hostile LAN:
+
+- **6-digit code**: the host sends a salt to any pre-auth peer and the client
+  returns HMAC-SHA256(password, salt). An observed transcript allows an offline
+  brute force of the 6-digit code. The online throttle does not help.
+- **No transport encryption or post-auth integrity**: control/file TCP and
+  UDP video/audio are plaintext; a LAN attacker can read screen/audio/keys/
+  clipboard/files and inject traffic.
+- **Token reuse**: the same session token is used for video, audio, and the
+  file channel; a sniffed video packet can authenticate the file channel.
+- **No host authentication**: the client sends the verifier to whoever answers;
+  a rogue host can harvest it and push files/clipboard.
+- **Silent takeover**: a client with the correct code can replace the active
+  session without host approval. Rotating the code does not close an active
+  session; the UI text was corrected.
+- **File auto-accept**: received files are written automatically; no first-use
+  consent, quota, or hash verification. Do not run unattended on a sensitive
+  machine unless you accept this.
+- **Secure Input**: macOS blocks synthetic keyboard events while a secure input
+  field is focused; this is an OS security behavior.
+- **TCC/ad-hoc**: rebuilds reset Screen Recording/Accessibility. A stable
+  Developer ID/notarization is the release fix; no TCC bypass is implemented.
+
+See the security issue (#8) and roadmap. Use a trusted network or VPN only.
+
 ## Design and threat model
 
 HGD Link is designed for **trusted local networks**:

@@ -40,14 +40,8 @@ public final class InputInjector {
     public func updateDisplay(_ displayID: CGDirectDisplayID) {
         queue.async { [weak self] in
             guard let self else { return }
-            self.releaseButtonsLocked()
-            self.displayID = displayID
-            self.bounds = CGDisplayBounds(displayID)
-            let pixels = max(1, CGDisplayCopyDisplayMode(displayID)?.pixelWidth ?? CGDisplayPixelsWide(displayID))
-            self.pointScale = self.bounds.width / CGFloat(pixels)
-            self.virtualX = self.bounds.midX
-            self.virtualY = self.bounds.midY
-            self.lastPoint = CGPoint(x: self.bounds.midX, y: self.bounds.midY)
+            releaseButtonsLocked()
+            updateDisplayLocked(displayID)
         }
     }
 
@@ -93,10 +87,12 @@ public final class InputInjector {
     }
 
     /// Releases any buttons/modifiers that may still be held when a session ends.
+    /// Captures self strongly: callers drop their reference immediately after
+    /// this call, and a weak capture would let the injector deallocate before
+    /// the up-events are posted.
     public func releaseAll() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            self.releaseButtonsLocked()
+        queue.async { [self] in
+            releaseButtonsLocked()
             let keys = self.pressedKeys
             self.pressedKeys.removeAll()
             let old = self.flags
@@ -108,6 +104,36 @@ public final class InputInjector {
                 self.postFlagsChanged(keyCode: keyCode)
             }
         }
+    }
+
+    /// Releases held input and rebinds to a new display on the injector's own
+    /// serial queue, so input after a display switch cannot overtake the
+    /// release of the old button/key state.
+    public func reset(displayID: CGDirectDisplayID) {
+        queue.async { [self] in
+            releaseButtonsLocked()
+            let keys = pressedKeys
+            pressedKeys.removeAll()
+            let oldFlags = flags
+            flags = []
+            for key in keys {
+                postKey(keyCode: key, down: false, isModifier: false)
+            }
+            for (mask, keyCode) in Self.modifierKeys where oldFlags.contains(mask) {
+                postFlagsChanged(keyCode: keyCode)
+            }
+            updateDisplayLocked(displayID)
+        }
+    }
+
+    private func updateDisplayLocked(_ displayID: CGDirectDisplayID) {
+        self.displayID = displayID
+        bounds = CGDisplayBounds(displayID)
+        let pixels = max(1, CGDisplayCopyDisplayMode(displayID)?.pixelWidth ?? CGDisplayPixelsWide(displayID))
+        pointScale = bounds.width / CGFloat(pixels)
+        virtualX = bounds.midX
+        virtualY = bounds.midY
+        lastPoint = CGPoint(x: bounds.midX, y: bounds.midY)
     }
 
     private func releaseButtonsLocked() {
@@ -240,7 +266,8 @@ public final class InputInjector {
         (.maskControl, 0x3B),
         (.maskAlternate, 0x3A),
         (.maskCommand, 0x37),
-        (.maskAlphaShift, 0x39)
+        (.maskAlphaShift, 0x39),
+        (.maskSecondaryFn, 0x3F)
     ]
 
     private func clamp(_ point: CGPoint) -> CGPoint {

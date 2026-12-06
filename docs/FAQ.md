@@ -95,3 +95,23 @@ build to avoid another TCC reset. See the site brand section.
 MIT allows commercial use, modification, and redistribution, provided the
 copyright/license notice is included. No warranty. Apple framework terms and
 any future codec licensing still apply.
+
+### How do I set up my own two Macs?
+
+1. Install v1.1.0 on both; grant Screen Recording + Accessibility on the host; click “重启 App” after a screen grant.
+2. Host: enable “登录时启动 HGD Link” and “启动后自动开始托管”; keep the host logged in/unlocked (macOS cannot be controlled at the login window or with FileVault locked).
+3. Client: add a saved device; use the host's `.local` name (shown in 连接信息) instead of a DHCP IP; the code is stored in the Keychain.
+4. Use “同步剪贴板” off if you copy secrets on either side.
+5. Two physical Macs are still required for real keyboard/mouse acceptance; loopback/self-control is not a substitute.
+
+### Why did the keyboard self-test say “Secure Input” skipped?
+
+macOS discards synthetic keyboard events while a password manager/secure field holds system Secure Input (`kCGSSessionSecureInputPID`). Close/focus away from that field and rerun. This is an OS security behavior; the app does not bypass it.
+
+### Is HGD Link secure on a shared/guest LAN?
+
+No. v1.1.0 still uses a 6-digit code that can be offline-cracked from an observed HMAC, has no transport encryption, reuses one token for media/file, does not authenticate the host, allows silent takeover, and auto-accepts files. Use only a trusted LAN or VPN; see SECURITY.md and issue #8.
+
+### Can the host start without me logging in?
+
+No. ScreenCaptureKit and input injection cannot run at the login window or with FileVault locked. “Unattended” means a logged-in, unlocked session with launch-at-login and auto-start host.

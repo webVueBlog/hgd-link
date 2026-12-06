@@ -107,11 +107,15 @@ public final class ClientService {
     private var lastDeliveredFrameID: UInt32 = 0
     private var lastIDRRequest: CFAbsoluteTime = 0
     private var lastTrimTime: CFAbsoluteTime = 0
+    private var videoTrimTimer: DispatchSourceTimer?
 
     private var audioToken: UInt64 = 0
     private var pendingAudio: [UInt32: PendingAudioFrame] = [:]
+    private var lastDeliveredAudioSeq: UInt32 = 0
+    private var audioEnabledOnAudioQueue = true
     private var audioMuted = false
     private var audioVolume: Float = 0.8
+    private var clientClipboardEnabled = true
 
     private let receivedBytes = LockedCounter()
     private let decodedFrames = LockedCounter()
@@ -361,9 +365,17 @@ public final class ClientService {
         }
     }
 
+    public func setClipboardEnabled(_ enabled: Bool) {
+        controlQueue.async { [weak self] in
+            guard let self else { return }
+            self.clientClipboardEnabled = enabled
+            self.clipboard?.isEnabled = enabled && self.hostClipboardEnabled
+        }
+    }
+
     public func applyLocalClipboardContent(_ content: ClipboardContent) {
         controlQueue.async { [weak self] in
-            guard let self, self.hostClipboardEnabled else { return }
+            guard let self, self.hostClipboardEnabled, self.clientClipboardEnabled else { return }
             let frame = MessageChannel.frame(.clipboard, ClipboardPayload.encode(content))
             // Large images go over the file channel so input stays responsive.
             if self.fileChannelReady,
@@ -464,7 +476,10 @@ public final class ClientService {
             audioQueue.sync {
                 audioToken = token
                 pendingAudio.removeAll()
+                lastDeliveredAudioSeq = 0
+                audioEnabledOnAudioQueue = audio
             }
+            startVideoTrimTimer()
             state = .connected
             fileChannelReady = false
             fileChannelRetries = 0
@@ -536,10 +551,12 @@ public final class ClientService {
             if enabled {
                 audioQueue.async { [weak self] in
                     guard let self else { return }
+                    self.audioEnabledOnAudioQueue = true
                     self.ensureAudioPlayer()
                 }
             } else {
                 audioQueue.async { [weak self] in
+                    self?.audioEnabledOnAudioQueue = false
                     self?.pendingAudio.removeAll()
                 }
             }
@@ -645,7 +662,7 @@ public final class ClientService {
     private func setupClipboard() {
         clipboard?.stop()
         let sync = ClipboardSync()
-        sync.isEnabled = hostClipboardEnabled
+        sync.isEnabled = hostClipboardEnabled && clientClipboardEnabled
         sync.onLocalContent = { [weak self] content in
             self?.applyLocalClipboardContent(content)
         }
@@ -735,7 +752,7 @@ public final class ClientService {
     }
 
     private func handleClipboardMessage(_ message: Message) {
-        guard hostClipboardEnabled,
+        guard hostClipboardEnabled, clientClipboardEnabled,
               let content = ClipboardPayload.decode(message.payload) else { return }
         clipboard?.apply(content)
         let summary = clipboardSummary(content)
@@ -825,6 +842,16 @@ public final class ClientService {
         if lastDeliveredFrameID != 0 {
             let delta = frameID &- lastDeliveredFrameID
             if delta == 0 || delta > 0x7FFF_FFFF { return }
+            if delta > 1 {
+                // Whole frames were lost (not just fragments). Count the gap;
+                // a non-keyframe cannot repair the reference chain.
+                droppedFrames.add()
+                if !frame.keyframe {
+                    haveKeyframe = false
+                    requestIDR()
+                    return
+                }
+            }
         }
         if !haveKeyframe {
             guard frame.keyframe else {
@@ -890,10 +917,15 @@ public final class ClientService {
     }
 
     private func requestIDR() {
-        let now = CFAbsoluteTimeGetCurrent()
-        guard now - lastIDRRequest > 0.4 else { return }
-        lastIDRRequest = now
-        controlConnection?.send(MessageChannel.frame(.requestIDR))
+        // Serialize the throttle and connection access on the control queue;
+        // this method is called from the video queue on decode errors/drops.
+        controlQueue.async { [weak self] in
+            guard let self else { return }
+            let now = CFAbsoluteTimeGetCurrent()
+            guard now - self.lastIDRRequest > 0.4 else { return }
+            self.lastIDRRequest = now
+            self.controlConnection?.send(MessageChannel.frame(.requestIDR))
+        }
     }
 
     private func handleDecodedFrame(_ imageBuffer: CVImageBuffer, pts: Int64, decoder: VideoDecoder) {
@@ -910,11 +942,15 @@ public final class ClientService {
     // MARK: - Audio packets
 
     private func handleAudioPacket(_ data: Data) {
-        guard audioToken != 0, hostAudioEnabled,
+        guard audioToken != 0, audioEnabledOnAudioQueue,
               let (header, payload) = AudioPacketHeader.decode(data),
               header.token == audioToken else { return }
         guard header.chunkCount > 0, header.chunkCount <= 256,
               header.frames > 0, header.frames <= 48_000 else { return }
+        if lastDeliveredAudioSeq != 0 {
+            let delta = header.seq &- lastDeliveredAudioSeq
+            if delta == 0 || delta > 0x7FFF_FFFF { return }
+        }
         let key = header.seq
         var frame: PendingAudioFrame
         if let existing = pendingAudio[key], existing.chunks.count != Int(header.chunkCount) {
@@ -942,6 +978,7 @@ public final class ClientService {
             guard ordered.count == frame.chunks.count else { return }
             var audioData = Data(capacity: ordered.reduce(0) { $0 + $1.count })
             for chunk in ordered { audioData.append(chunk) }
+            lastDeliveredAudioSeq = header.seq
             audioFrames.add()
             ensureAudioPlayer()
             audioPlayer?.enqueue(payload: audioData, frames: frame.frames)
@@ -977,10 +1014,10 @@ public final class ClientService {
     }
 
     private func scheduleReconnect() {
-        guard autoReconnectEnabled, !manualDisconnect, reconnectAttempt < 3 else { return }
+        guard autoReconnectEnabled, !manualDisconnect else { return }
         reconnectAttempt += 1
-        let delay = pow(2.0, Double(reconnectAttempt - 1))
-        log("将在 \(Int(delay)) 秒后自动重连（第 \(reconnectAttempt)/3 次）")
+        let delay = min(pow(2.0, Double(reconnectAttempt - 1)), 8.0)
+        log("将在 \(Int(delay)) 秒后自动重连（第 \(reconnectAttempt) 次，持续重试）")
         let item = DispatchWorkItem { [weak self] in
             guard let self, !self.manualDisconnect else { return }
             self.beginConnection(
@@ -1001,8 +1038,25 @@ public final class ClientService {
         }
     }
 
+    private func startVideoTrimTimer() {
+        videoTrimTimer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: videoQueue)
+        timer.schedule(deadline: .now() + 0.1, repeating: 0.1)
+        timer.setEventHandler { [weak self] in
+            self?.trimPendingVideoIfNeeded()
+        }
+        timer.resume()
+        videoTrimTimer = timer
+    }
+
+    private func stopVideoTrimTimer() {
+        videoTrimTimer?.cancel()
+        videoTrimTimer = nil
+    }
+
     private func teardownConnections() {
         connectionGeneration &+= 1
+        stopVideoTrimTimer()
         pingTimer?.cancel(); pingTimer = nil
         statsTimer?.cancel(); statsTimer = nil
         clipboard?.stop(); clipboard = nil
