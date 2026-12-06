@@ -143,7 +143,7 @@ UI (SwiftUI/AppKit)
 ├── app.js
 ├── assets/               品牌图标
 ├── downloads/            macOS 安装包
-└── .github/              Issue/PR 模板、macOS CI
+└── .github/              Issue/PR 模板、CODEOWNERS
 ```
 
 ## 参与贡献

@@ -53,8 +53,10 @@ HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
 
 The self-test needs the **terminal** to have Screen Recording and Accessibility
 permissions. It covers video, audio, files, display switching, input injection,
-reconnect, clipboard, and auth throttling. CI only builds; it does not run the
-self-test because hosted runners cannot grant TCC.
+reconnect, clipboard, and auth throttling. A prepared macOS build workflow is
+in `docs/ci/`; it only builds and does not run the self-test because hosted
+runners cannot grant TCC. It is not enabled yet (the maintainer token lacks the
+GitHub `workflow` scope); see docs/ci/README.md to enable it.
 
 ### Encoder benchmark
 
