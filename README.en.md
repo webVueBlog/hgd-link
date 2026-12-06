@@ -133,7 +133,7 @@ HGD Link is meant to be community-maintained:
 - **Design/docs**: redacted screenshots/GIF, English UI, tutorials, FAQ.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), the
-[discussions](https://github.com/webVueBlog/hgd-link/discussions),
+[Start here discussion](https://github.com/webVueBlog/hgd-link/discussions/10),
 [good first issues](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)
 and the [launch plan](docs/LAUNCH.md).
 

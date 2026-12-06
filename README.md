@@ -85,7 +85,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 - **有 Windows**：从 [协议 fixtures](https://github.com/webVueBlog/hgd-link/issues/15) 开始，不需要先有完整 Windows 构建；没有真实测试前不发布安装包。
 - **会设计/文档**：脱敏截图/GIF、英文 UI、教程、FAQ；见 [good first issues](https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue)。
 
-先看 [CONTRIBUTING.md](CONTRIBUTING.md)、[讨论区](https://github.com/webVueBlog/hgd-link/discussions) 和 [推广计划](docs/LAUNCH.md)。所有讨论请遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+先看 [CONTRIBUTING.md](CONTRIBUTING.md)、[Start here 讨论](https://github.com/webVueBlog/hgd-link/discussions/10) 和 [推广计划](docs/LAUNCH.md)。所有讨论请遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 快速开始（macOS）
 
