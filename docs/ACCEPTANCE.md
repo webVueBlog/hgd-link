@@ -3,6 +3,8 @@
 This is the public acceptance record for v1.2.2 (macOS). The same table is on
 the [site](https://webvueblog.github.io/hgd-link/#acceptance). Status is based
 on reproducible evidence; blockers are explicit, not hidden.
+Reproducible checks and the manual/blocked matrix:
+[VERIFICATION.md](VERIFICATION.md).
 
 Environment: Apple M1 Pro / 16 GB / macOS 26.6, display 2704×1756 (60 Hz).
 Self-test: host + client in one process over loopback. GUI: two app instances
@@ -115,7 +117,7 @@ than the configured bitrate.
 - 21 unit tests (`swift test`) cover framing, HMAC/host proof, pairing codes,
   headers, input events, display lists, quality presets, clipboard privacy,
   pointer dispatcher, encode credit, and file receiver safety.
-- Installed v1.2.2 self-test: **PASS, 24.1 s, 38 fps, RTT 0.3 ms, 0 dropped**;
+- Installed v1.2.2 self-test: **PASS, 23.8 s, 44 fps, RTT 0.0 ms, 0 dropped**;
   display switch and Secure Input cases are SKIP when not exercisable; exit
   code is non-zero on failure.
 - Remaining security limits: no transport encryption, no host approval/trusted

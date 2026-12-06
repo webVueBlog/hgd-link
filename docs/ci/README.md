@@ -3,7 +3,7 @@
 `macos-build.yml` is the prepared GitHub Actions workflow:
 
 - runner: `macos-15`
-- steps: `swift test` and `swift build -c release` in `app/`
+- step: `./scripts/verify.sh --ci` (swift test, release build, version/artifact/site checks)
 - no TCC-dependent self-test (hosted runners cannot grant Screen Recording/Accessibility)
 
 The current maintainer token lacks GitHub's `workflow` scope, so this file lives

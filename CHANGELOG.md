@@ -14,7 +14,7 @@
 ### Verification
 
 - `swift test`: 21/21.
-- Installed v1.2.2 self-test: PASS, 24.1 s, 38 fps, RTT 0.0 ms, 0 dropped;
+- Installed v1.2.2 self-test: PASS, 23.8 s, 44 fps, RTT 0.0 ms, 0 dropped;
   display switch SKIP on a single physical display; exit code 0.
 
 ## v1.2.1 — 2026-12-06 (macOS)
@@ -38,7 +38,7 @@
 ### Verification
 
 - `swift test`: 21/21.
-- Installed v1.2.1 self-test: PASS, 24.1 s, 38 fps, RTT 0.3 ms, 0 dropped;
+- Installed v1.2.1 self-test: PASS, 23.8 s, 56 fps, RTT 0.3 ms, 0 dropped;
   display switch SKIP on a single physical display; exit code 0.
 - v1.2.1 zip contains LICENSE; SHA-256 published.
 
