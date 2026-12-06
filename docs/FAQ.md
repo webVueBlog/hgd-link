@@ -57,7 +57,7 @@ display and enough encoder throughput. On an M1 Pro, 1080p120 encodes at
 
 ### Is the traffic encrypted?
 
-No. v1.2.1 authenticates with a 125-bit pairing code and a v2 host proof, and
+No. v1.2.2 authenticates with a 125-bit pairing code and a v2 host proof, and
 separates video/audio/file tokens, but there is no transport encryption. Use it
 on a trusted LAN or over a VPN (WireGuard/Tailscale/SSH tunnel). Do not expose
 the ports to the internet.
@@ -104,7 +104,7 @@ any future codec licensing still apply.
 
 ### How do I set up my own two Macs?
 
-1. Install v1.2.1 on both; grant Screen Recording + Accessibility on the host; click “重启 App” after a screen grant.
+1. Install v1.2.2 on both; grant Screen Recording + Accessibility on the host; click “重启 App” after a screen grant.
 2. Host: enable “登录时启动 HGD Link” and “启动后自动开始托管”; keep the host logged in/unlocked (macOS cannot be controlled at the login window or with FileVault locked).
 3. Client: add a saved device; use the host's `.local` name (shown in 连接信息) instead of a DHCP IP; the 29-character code is stored in the Keychain. Upgrading from 1.1.x rotates the old 6-digit code, so update the saved device once.
 4. Use “同步剪贴板” off if you copy secrets on either side.
@@ -116,7 +116,7 @@ macOS discards synthetic keyboard events while a password manager/secure field h
 
 ### Is HGD Link secure on a shared/guest LAN?
 
-No. v1.2.1 uses a 125-bit code, v2 host proof, separate media/file tokens, a
+No. v1.2.2 uses a 125-bit code, v2 host proof, separate media/file tokens, a
 Keychain host code, and file caps/quarantine, but it still has no transport
 encryption, no host approval/trusted devices, and no takeover confirmation.
 Use only a trusted LAN or VPN; see SECURITY.md and issue #8.

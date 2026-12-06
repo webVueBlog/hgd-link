@@ -6,7 +6,7 @@
 
 **免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 编码链路的开源远程桌面。**
 
-macOS 版已可下载（v1.2.1）· Windows 版未构建，招募贡献者 · MIT License
+macOS 版已可下载（v1.2.2）· Windows 版未构建，招募贡献者 · MIT License
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#快速开始macos)
@@ -15,7 +15,7 @@ macOS 版已可下载（v1.2.1）· Windows 版未构建，招募贡献者 · MI
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
-[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.1.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions) · [English](README.en.md)
+[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.2.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions) · [English](README.en.md)
 
 </div>
 
@@ -43,7 +43,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 - **文件与剪贴板**：双向文件（拖拽/多选/进度/取消/断线清理）；文本 + PNG 图片剪贴板；大图走独立 file 通道
 - **多显示器**：热插拔发现；两端都可切换共享屏；当前共享屏实时同步
 - **连接可靠性**：HMAC 挑战响应、高熵连接码、认证限速、10 秒超时、断线持续自动重连、新设备接管旧会话（**无主机批准，属于安全风险**）
-- **v1.2.1 安全/质量**：125-bit 连接码与主机身份证明（协议 v2，拒绝静默降级）；视频/音频/文件分离 token；主机码从 UserDefaults 迁入登录钥匙串；文件 8 GB/并发上限、声明大小校验、O_EXCL 独占创建、隔离标记；Secure Input 时键盘暂停并释放；编码在途背压；剪贴板关闭期间内容不补发；主机“复制诊断信息”和客户端诊断日志；21 项单测
+- **v1.2.2 安全/质量**：125-bit 连接码与主机身份证明（协议 v2，拒绝静默降级）；视频/音频/文件分离 token；主机码从 UserDefaults 迁入登录钥匙串；文件 8 GB/并发上限、声明大小校验、O_EXCL 独占创建、隔离标记；Secure Input 时键盘暂停并释放；编码在途背压；剪贴板关闭期间内容不补发；主机“复制诊断信息”和客户端诊断日志；主机复制连接码/连接信息，控制端一键粘贴填完；21 项单测
 - **两台电脑日常使用**：保存设备/地址簿，连接码存入登录钥匙串；主机显示 `.local` 主机名（DHCP 换 IP 也能连）；登录时启动 + 自动托管 + 等待连接时防休眠
 - **剪贴板隐私**：跳过密码管理器标记的 Concealed/Transient 内容；控制端可单独关闭同步；复制连接码标记为 Concealed
 - **权限体验**：不自动弹系统授权框；2 秒轮询状态；显示当前 App 路径；可重启 App 生效
@@ -103,7 +103,7 @@ swift build -c release
 2. 系统设置 → 隐私与安全性 → **录屏与系统录音** → 用 **+** 添加 `/Applications/HGD远程.app`
 3. 系统设置 → 隐私与安全性 → **辅助功能** → 用 **+** 添加同一个 App
 4. 回 App 权限卡点「重启 App」，再启动主机
-5. 控制端输入主机地址、端口 `17999` 和高熵连接码（29 字符）；升级 v1.2.1 时旧 6 位码会轮换，保存设备需要重新输入
+5. 控制端输入主机地址、端口 `17999` 和高熵连接码（29 字符）；升级 v1.2.2 时旧 6 位码会轮换，保存设备需要重新输入
 
 > 本项目使用 ad-hoc 签名；每次重新构建/安装都会改变 CDHash，TCC 需要重新登记。长期方案见 [稳定签名 issue](https://github.com/webVueBlog/hgd-link/issues)。
 
@@ -181,7 +181,7 @@ The repo includes ten read-only review agents in `.zcode/agents/` (architecture,
 
 ## 安全与隐私
 
-- 设计场景是 **可信局域网**；v1.2.1 使用 125-bit 高熵连接码、主机身份证明（协议 v2）、媒体/文件分离 token、主机码钥匙串、文件大小/并发/完整性检查和接收隔离；旧 6 位码在升级时轮换。**传输仍未加密**，也未实现主机批准/可信设备和主动接管确认；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
+- 设计场景是 **可信局域网**；v1.2.2 使用 125-bit 高熵连接码、主机身份证明（协议 v2）、媒体/文件分离 token、主机码钥匙串、文件大小/并发/完整性检查和接收隔离；旧 6 位码在升级时轮换。**传输仍未加密**，也未实现主机批准/可信设备和主动接管确认；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
 - 主机可在设置中关闭文件接收；Secure Input 激活时键盘注入会暂停并释放按键，不会绕过系统安全输入。
 - 剪贴板、文件、输入注入都具备真实权限；只连接你信任的主机。
 - 漏洞请通过 GitHub Security Advisories 私下报告，见 [SECURITY.md](SECURITY.md)。

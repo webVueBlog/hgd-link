@@ -138,6 +138,8 @@ struct ClientPane: View {
                                 placeholder: "主机上显示的高熵连接码（兼容旧 6 位）",
                                 text: $password,
                                 secure: true,
+                                trailingButtonTitle: "粘贴",
+                                trailingAction: pasteConnectionInfo,
                                 onSubmit: connect
                             )
                             .onChange(of: password) { _, _ in model.clearProbeResult() }
@@ -370,6 +372,28 @@ struct ClientPane: View {
                 .font(.system(size: 9.5))
         }
         .foregroundStyle(.secondary)
+    }
+
+    private func pasteConnectionInfo() {
+        guard let raw = NSPasteboard.general.string(forType: .string)?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            model.showToast("剪贴板没有文本")
+            return
+        }
+        if let components = URLComponents(string: raw),
+           components.scheme?.lowercased() == "hgd" {
+            if let newHost = components.host, !newHost.isEmpty { host = newHost }
+            if let newPort = components.port { port = String(newPort) }
+            if let code = components.queryItems?.first(where: { $0.name == "code" })?.value {
+                password = code
+            }
+            model.clearProbeResult()
+            model.showToast("已粘贴连接信息")
+        } else {
+            password = raw
+            model.clearProbeResult()
+            model.showToast("已粘贴连接码")
+        }
     }
 
     private func connect() {

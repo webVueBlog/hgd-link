@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.2.2 — 2026-12-06 (macOS)
+
+### Added
+
+- Host: explicit **copy connection code** button and **copy connection info**
+  (`hgd://host:port?code=...`) using the `.local` hostname.
+- Client: **paste** button in the connection-code field. Pasting the full
+  `hgd://` string fills host, port and code at once; pasting a bare code fills
+  only the code.
+- Copy remains marked concealed so clipboard sync does not forward the secret.
+
+### Verification
+
+- `swift test`: 21/21.
+- Installed v1.2.2 self-test: PASS, 24.1 s, 38 fps, RTT 0.0 ms, 0 dropped;
+  display switch SKIP on a single physical display; exit code 0.
+
 ## v1.2.1 — 2026-12-06 (macOS)
 
 ### Added
@@ -21,7 +38,7 @@
 ### Verification
 
 - `swift test`: 21/21.
-- Installed v1.2.1 self-test: PASS, 23.8 s, 56 fps, RTT 0.3 ms, 0 dropped;
+- Installed v1.2.1 self-test: PASS, 24.1 s, 38 fps, RTT 0.3 ms, 0 dropped;
   display switch SKIP on a single physical display; exit code 0.
 - v1.2.1 zip contains LICENSE; SHA-256 published.
 

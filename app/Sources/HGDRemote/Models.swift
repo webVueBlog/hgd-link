@@ -354,6 +354,14 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         copy(diagnosticReport)
     }
 
+    /// One-click connection package for the client's paste button. Uses the
+    /// `.local` hostname so a DHCP address change does not invalidate it.
+    func copyConnectionInfo() {
+        let info = "hgd://\(localHostName):\(HostService.controlPort)?code=\(password)"
+        copy(info, concealed: true)
+        showToast("已复制连接信息，可在控制端直接粘贴")
+    }
+
     func sendFile(url: URL) {
         service.sendFile(url: url) { [weak self] ok in
             guard let self else { return }

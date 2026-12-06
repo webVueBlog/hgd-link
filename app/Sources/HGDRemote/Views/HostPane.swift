@@ -210,6 +210,15 @@ struct HostPane: View {
                         .multilineTextAlignment(.trailing)
                         .textSelection(.enabled)
                     Button {
+                        model.copy(model.password, concealed: true)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("复制连接码")
+                    Button {
                         passwordVisible.toggle()
                     } label: {
                         Image(systemName: passwordVisible ? "eye" : "eye.slash")
@@ -231,6 +240,21 @@ struct HostPane: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     model.copy(model.password, concealed: true)
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        model.copyConnectionInfo()
+                    } label: {
+                        Label("复制连接信息（地址 + 端口 + 连接码）", systemImage: "link")
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    Spacer()
+                    Text("控制端点「粘贴」即可填入")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
                 }
                 .alert("刷新连接码？", isPresented: $showRefreshConfirmation) {
                     Button("刷新", role: .destructive) { model.newPassword() }

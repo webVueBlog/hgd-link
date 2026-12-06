@@ -127,9 +127,11 @@ milestones. A Windows build is a separate implementation, not a compiler flag.
 - Self-test exits non-zero on failure; Secure Input and single-display switch
   are reported as SKIP, not PASS.
 
-## v1.2.1 additions
+## v1.2.2 additions
 
 - Host “复制诊断信息” with version/OS/permissions/state/ports, no code/IP.
 - Client diagnostic log sheet with copy and a redaction warning.
+- Host copy code / copy `hgd://` connection info; client paste fills host, port
+  and code at once.
 - Site two-platform hub: macOS download + honest Windows development status and
   test/contribution CTAs; install troubleshooting.

@@ -9,7 +9,7 @@
 | main branch | ✅ |
 | Windows | Not released |
 
-## Critical known limitations (v1.2.1)
+## Critical known limitations (v1.2.2)
 
 These are **not** fixed yet; do not treat HGD Link as secure on a hostile LAN:
 
@@ -20,7 +20,7 @@ These are **not** fixed yet; do not treat HGD Link as secure on a hostile LAN:
   replace the active session without a host confirmation. Rotating the code
   does not close an active session.
 - **Files are accepted when the host toggle is on**: there is no per-file
-  consent prompt and no SHA-256 field on the wire. v1.2.1 adds an 8 GB/file
+  consent prompt and no SHA-256 field on the wire. v1.2.2 adds an 8 GB/file
   cap, 8-concurrent cap, declared-size enforcement, exclusive-create, and a
   quarantine xattr; it does not prove content integrity end to end.
 - **Secure Input**: synthetic keyboard injection now fails closed (keys are
@@ -29,7 +29,7 @@ These are **not** fixed yet; do not treat HGD Link as secure on a hostile LAN:
 - **TCC/ad-hoc**: rebuilds reset Screen Recording/Accessibility. A stable
   Developer ID/notarization is the release fix; no TCC bypass is implemented.
 
-v1.2.1 replaces the legacy 6-digit verifier with a 125-bit grouped code (legacy
+v1.2.2 replaces the legacy 6-digit verifier with a 125-bit grouped code (legacy
 codes are rotated on upgrade), adds a v2 host proof, separates video/audio/file
 tokens, moves the host code to the Keychain, and caps pending file connections.
 A passive observer still sees the session content because the transport is

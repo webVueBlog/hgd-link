@@ -275,6 +275,8 @@ struct FormField: View {
     @Binding var text: String
     var width: CGFloat?
     var secure: Bool = false
+    var trailingButtonTitle: String?
+    var trailingAction: (() -> Void)?
     var onSubmit: (() -> Void)?
 
     var body: some View {
@@ -292,6 +294,7 @@ struct FormField: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .padding(.horizontal, 10)
+                .padding(.trailing, trailingButtonTitle == nil ? 0 : 42)
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -301,6 +304,15 @@ struct FormField: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
                 )
+                .overlay(alignment: .trailing) {
+                    if let title = trailingButtonTitle, let action = trailingAction {
+                        Button(title, action: action)
+                            .buttonStyle(.plain)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                            .padding(.trailing, 10)
+                    }
+                }
                 .frame(width: width)
                 .onSubmit { onSubmit?() }
         }

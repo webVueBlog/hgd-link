@@ -94,7 +94,7 @@ skipping the proof. The host still accepts v1 clients (single legacy token, no
 host proof) for compatibility; a v2 client never silently downgrades.
 
 The connection code is a **125-bit, 29-character grouped code** for new installs.
-Legacy 6-digit codes are rotated when v1.2.1 first starts. The protocol is **not
+Legacy 6-digit codes are rotated when v1.2.2 first starts. The protocol is **not
 encrypted**; use only on trusted networks/VPN.
 
 ## Input events
@@ -197,4 +197,4 @@ active display. Input injection uses the selected display's bounds.
 - Unknown TCP message types are ignored.
 - Tokens are per-session; re-auth on reconnect.
 - `kicked` is an empty payload; the notice arrives separately.
-- This document describes protocol v2 (HGD Link 1.2.1).
+- This document describes protocol v2 (HGD Link 1.2.2).

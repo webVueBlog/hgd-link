@@ -1,6 +1,6 @@
 # Launch and promotion plan
 
-This is the practical promotion plan for HGD Link v1.2.1. It is written for the
+This is the practical promotion plan for HGD Link v1.2.2. It is written for the
 maintainer and for anyone who wants to help share the project. **Do not spam,
 do not mass-DM, and do not post the same text everywhere in one day.**
 
@@ -26,7 +26,7 @@ Always include the caveats:
 
 - Site / acceptance / download: https://webvueblog.github.io/hgd-link/
 - GitHub: https://github.com/webVueBlog/hgd-link
-- Release: https://github.com/webVueBlog/hgd-link/releases/tag/v1.2.1
+- Release: https://github.com/webVueBlog/hgd-link/releases/tag/v1.2.2
 - Open-source scorecard: https://github.com/webVueBlog/hgd-link/blob/main/docs/OPEN_SOURCE.md
 - Contributor guide: https://github.com/webVueBlog/hgd-link/blob/main/CONTRIBUTING.md
 - Good first issues: https://github.com/webVueBlog/hgd-link/labels/good%20first%20issue
@@ -40,7 +40,7 @@ Always include the caveats:
 **中文**
 
 > HGD Link：免费、MIT 的 macOS 局域网远控。ScreenCaptureKit + VideoToolbox，
-> 4.7MP/60 实测、120fps 编码链路，键鼠/文件/剪贴板/声音/多屏；v1.2.1 加入
+> 4.7MP/60 实测、120fps 编码链路，键鼠/文件/剪贴板/声音/多屏；v1.2.2 加入
 > 高熵连接码、主机身份证明与分通道 token。Windows 版待构建；诚招双机/4K/
 > Windows 测试与贡献者。
 
@@ -48,7 +48,7 @@ Always include the caveats:
 
 > HGD Link: a free, MIT, LAN-first remote desktop for macOS. ScreenCaptureKit +
 > VideoToolbox, 4.7 MP/60 measured, a 120 fps encode path, input/files/clipboard/
-> audio/multi-display. v1.2.1 adds a 125-bit pairing code, host proof and
+> audio/multi-display. v1.2.2 adds a 125-bit pairing code, host proof and
 > per-channel tokens. Windows is planned, not built. Testers and contributors
 > welcome.
 
@@ -66,7 +66,7 @@ Always include the caveats:
 > loopback RTT. There is a 120 fps encode path; the display/encoder throughput is
 > the limit.
 >
-> v1.2.1 adds a 125-bit pairing code, a v2 host proof (the client rejects a
+> v1.2.2 adds a 125-bit pairing code, a v2 host proof (the client rejects a
 > silent downgrade), separate video/audio/file tokens, a Keychain host code, file
 > size/quarantine checks and Secure Input fail-closed.
 >
@@ -93,7 +93,7 @@ subreddits; answer questions with reproducible steps.
 
 > 开源了一个 macOS 局域网远控：HGD Link。免费、MIT，ScreenCaptureKit +
 > VideoToolbox HEVC，4.7MP/60 实测 49–57fps、0 丢帧；支持鼠标键盘、文件、
-> 剪贴板、系统声音、多显示器。v1.2.1 加入了 125-bit 连接码、主机身份证明和
+> 剪贴板、系统声音、多显示器。v1.2.2 加入了 125-bit 连接码、主机身份证明和
 > 分通道 token。
 >
 > 现在最缺：① 有第二台 Mac 的朋友帮做双机验收；② 有 Windows 10/11 的开发者
@@ -138,7 +138,7 @@ self-hosted server/relay.
 
 ## 7-day plan
 
-1. **Day 1** — Publish v1.2.1 (done), pin the “Start here” discussion in the
+1. **Day 1** — Publish v1.2.2 (done), pin the “Start here” discussion in the
    GitHub UI (API has no pin mutation), verify site/download/checksum.
 2. **Day 2** — Add 3 redacted screenshots + a 30–60 s GIF (issue #14); update
    README/site.
