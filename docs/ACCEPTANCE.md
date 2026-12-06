@@ -1,6 +1,6 @@
 # Acceptance
 
-This is the public acceptance record for v1.0.0 (macOS). The same table is on
+This is the public acceptance record for v1.1.0 (macOS). The same table is on
 the [site](https://webvueblog.github.io/hgd-link/#acceptance). Status is based
 on reproducible evidence; blockers are explicit, not hidden.
 
@@ -12,15 +12,15 @@ Self-test: host + client in one process over loopback. GUI: two app instances
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| ✅ 通过 | 15 | self-test or real-machine evidence |
-| ⚠️ 部分 | 2 | capability exists but hardware/architecture limits |
+| ✅ 通过 | 18 | self-test or real-machine evidence |
+| ⚠️ 部分 | 4 | capability exists but hardware/architecture limits |
 | ❌ 阻塞 | 3 | requires user action, second Mac, or Windows environment |
 
 ## Matrix
 
 | # | Item | Status | Evidence / note |
 | --- | --- | --- | --- |
-| 01 | 4K/60 video | ✅ | 2704×1756@60, 49–57 fps, 0 dropped, RTT 0.2–0.9 ms |
+| 01 | 4.7 MP/60 video (highest 4K preset) | ✅ | 2704×1756@60, 49–57 fps, 0 dropped, RTT 0.2–0.9 ms; 4K preset not tested on a 4K display |
 | 02 | HEVC / H.264 hardware codec | ✅ | HEVC preferred; H.264 fallback self-test |
 | 03 | 1080p/60 video | ✅ | 51–57 fps, RTT <2 ms |
 | 04 | 120 fps encode path | ✅ | 1080p120 128 fps; 1440p120 96.5 fps; 4.7 MP 76.7 fps |
@@ -40,6 +40,11 @@ Self-test: host + client in one process over loopback. GUI: two app instances
 | 18 | Two-Mac physical | ❌ | no second Mac; protocol/input covered by loopback |
 | 19 | Windows | ❌ | no Windows environment; not built/tested; no download |
 | 20 | Full architecture refactor | ⚠️ | core modular; HostService/ClientService still large |
+| 21 | Saved devices / address book | ⚠️ | UI + Keychain implemented; two-Mac use not yet accepted |
+| 22 | Unattended / launch at login | ⚠️ | login item + auto-start host implemented; real login/TCC acceptance pending |
+| 23 | Continuous reconnect | ✅ | 1/2/4/8 s backoff, keeps retrying; manual disconnect |
+| 24 | `.local` hostname | ✅ | shown/copied in host pane; survives DHCP changes |
+| 25 | Clipboard privacy | ✅ | Concealed/Transient skipped; client can disable sync |
 
 ## How to reproduce
 
