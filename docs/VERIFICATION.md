@@ -26,7 +26,8 @@ Screen Recording + Accessibility for the terminal/app.
 Environment: Apple M1 Pro / 16 GB / macOS 26.6, HGD Link 1.2.2.
 
 ```
-== Result: 18 passed, 0 failed, 2 skipped ==
+== Result: 18 passed, 0 failed, 2 skipped (default)
+== Result: 19 passed, 0 failed, 1 skipped (with --self-test) ==
 ```
 
 | Check | Result |

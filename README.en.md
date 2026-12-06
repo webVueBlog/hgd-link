@@ -120,8 +120,8 @@ reported as **SKIP**, not pass, when the environment cannot exercise them.
 
 See [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) and the
 [acceptance page](https://webvueblog.github.io/hgd-link/#acceptance).
-Reproducible verification: `./scripts/verify.sh` (18 automated checks passed,
-0 failed, 2 optional skips); manual/blocked items are in
+Reproducible verification: `./scripts/verify.sh` (18 automated checks passed;
+with `--self-test`, 19 passed; 0 failed); manual/blocked items are in
 [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Contributors wanted (no second Mac required)

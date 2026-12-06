@@ -66,7 +66,7 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 
 ## 验收状态
 
-完整 25 项验收表在 [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) 与 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。可重复验证：`./scripts/verify.sh`（最近 18 项自动检查通过，0 失败，2 项可选跳过）；TCC/双机/4K/Windows 等手动或阻塞项见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
+完整 25 项验收表在 [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) 与 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。可重复验证：`./scripts/verify.sh`（默认 18 项自动检查通过；带 --self-test 19 项通过；0 失败）；TCC/双机/4K/Windows 等手动或阻塞项见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
 | 状态 | 数量 | 说明 |
 | --- | --- | --- |
