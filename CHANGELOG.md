@@ -1,5 +1,48 @@
 # Changelog
 
+## v1.2.0 — 2026-12-06 (macOS)
+
+### Security
+
+- 125-bit grouped pairing code; legacy 6-digit codes rotate on first launch
+- Protocol v2 host proof; the client rejects a silent v1 downgrade
+- Separate video/audio/file session tokens
+- Host pairing code moved from UserDefaults to the login Keychain
+- Pending file connections capped; file receive can be disabled by the host
+- Files: 8 GB/file, 8 concurrent, declared-size enforcement, `O_EXCL` create,
+  0600 mode, quarantine xattr, truncated/overlong transfer cleanup
+- Secure Input pauses keyboard injection and releases held keys; client notified
+- Self-test exits non-zero on failure; Secure Input/dual-display cases are SKIP
+
+### Fixed
+
+- Clipboard content copied while sync was off is no longer sent on enable
+- Reconnect toggle now applies mid-session and can cancel a retry
+- Saved devices upsert by host/port instead of duplicating; Keychain errors surfaced
+- Login-item `requiresApproval` handling and auto-start retry
+- Client keep-awake during a connected session
+- Host display selection persists across relaunch
+- Capture→encode in-flight credit (3) bounds memory/latency at 4.7 MP/120
+- Stale cached IDR is no longer re-sent on every IDR request
+- Right-side modifier keys are released on disconnect/display switch
+- Audio sequence stays monotonic across pipeline restarts
+- `MessageChannel` recovers after an oversized frame
+- Host code, requestIDR, file and clipboard paths documented/updated
+
+### Tests / docs
+
+- 21 unit tests (auth proof, pairing code, file receiver safety, clipboard privacy,
+  encode credit, framing recovery, existing protocol tests)
+- Protocol v2 schema, planar audio, acceptance 17 ✅ / 5 ⚠️ / 3 ❌, 4.7 MP wording,
+  Open Anyway install path, LICENSE in the app/zip, SHA-256 release checksum
+
+### Known limitations
+
+- Transport remains unencrypted; no host approval/trusted devices; takeover is
+  not host-confirmed; no per-file consent or SHA-256 wire field. Trusted LAN/VPN.
+- Two-Mac physical, 4K display, Windows parity, and Developer ID/notarization
+  remain blocked by hardware/environment.
+
 ## v1.1.0 — 2026-12-06 (macOS)
 
 ### Added

@@ -15,6 +15,7 @@ final class SavedHostStore: ObservableObject {
     static let shared = SavedHostStore()
 
     @Published private(set) var hosts: [SavedHost] = []
+    @Published private(set) var lastError: String?
 
     private let defaultsKey = "hgd.savedHosts"
     private let keychainService = "com.hgd.remote.savedhost"
@@ -23,11 +24,29 @@ final class SavedHostStore: ObservableObject {
         load()
     }
 
+    func clearError() {
+        lastError = nil
+    }
+
     func add(name: String, host: String, port: UInt16, code: String) {
         let trimmedHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedHost.isEmpty else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolvedName = trimmedName.isEmpty ? trimmedHost : trimmedName
+
+        // Update the existing host/port instead of creating a duplicate when
+        // the user re-saves after the host rotated its connection code.
+        if let index = hosts.firstIndex(where: {
+            $0.host.caseInsensitiveCompare(trimmedHost) == .orderedSame && $0.port == port
+        }) {
+            var existing = hosts[index]
+            existing.name = resolvedName
+            hosts[index] = existing
+            save()
+            setCode(code, for: existing.id)
+            return
+        }
+
         let saved = SavedHost(
             id: UUID(),
             name: resolvedName,
@@ -79,13 +98,23 @@ final class SavedHostStore: ObservableObject {
 
     private func setCode(_ code: String, for id: UUID) {
         let query = baseQuery(id)
-        SecItemDelete(query as CFDictionary)
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        var add = query
-        add[kSecValueData as String] = Data(trimmed.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(add as CFDictionary, nil)
+        let attributes: [String: Any] = [
+            kSecValueData as String: Data(trimmed.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        ]
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var add = query
+            add.merge(attributes) { _, new in new }
+            status = SecItemAdd(add as CFDictionary, nil)
+        }
+        if status != errSecSuccess {
+            lastError = "连接码写入钥匙串失败（\(status)），请检查钥匙串访问权限"
+        } else {
+            lastError = nil
+        }
     }
 
     private func readCode(for id: UUID) -> String? {
@@ -93,8 +122,12 @@ final class SavedHostStore: ObservableObject {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data else { return nil }
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = item as? Data else {
+            lastError = "连接码读取失败（\(status)）；请重新输入连接码并保存"
+            return nil
+        }
         return String(data: data, encoding: .utf8)
     }
 

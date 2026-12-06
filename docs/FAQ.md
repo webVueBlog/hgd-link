@@ -24,6 +24,8 @@ The app is ad-hoc signed. macOS TCC identifies an app by its code signature
 (CDHash), which changes on every rebuild/install. The old System Settings switch
 does not apply to the new binary. Remove the old HGD entry and `+` add the
 current `/Applications/HGD远程.app` for both permissions, then relaunch.
+On macOS 15+ use **System Settings → Privacy & Security → Open Anyway** for the
+first launch; the Finder right-click bypass was removed.
 A stable Developer ID/notarization is a roadmap item.
 
 ### The System Settings switch is on but the app still says unauthorized.
@@ -55,14 +57,18 @@ display and enough encoder throughput. On an M1 Pro, 1080p120 encodes at
 
 ### Is the traffic encrypted?
 
-No. Authentication is HMAC-SHA256; UDP video/audio carry random session tokens.
-There is no transport encryption. Use it on a trusted LAN or over a VPN
-(WireGuard/Tailscale/SSH tunnel). Do not expose the ports to the internet.
+No. v1.2.0 authenticates with a 125-bit pairing code and a v2 host proof, and
+separates video/audio/file tokens, but there is no transport encryption. Use it
+on a trusted LAN or over a VPN (WireGuard/Tailscale/SSH tunnel). Do not expose
+the ports to the internet.
 
 ### Where do received files go?
 
 `~/Downloads/HGD远程接收` by default; the UI has “打开接收文件夹”. File names
-are sanitized; partial files are cleaned up on cancel/disconnect.
+are sanitized; files have an 8 GB/file and 8-concurrent cap, are checked against
+the declared size, created exclusively, marked with a quarantine xattr, and
+partial files are cleaned up on cancel/disconnect. The host can disable file
+receiving. There is no per-file consent prompt or SHA-256 wire check yet.
 
 ### Does it support multiple displays?
 
@@ -98,9 +104,9 @@ any future codec licensing still apply.
 
 ### How do I set up my own two Macs?
 
-1. Install v1.1.0 on both; grant Screen Recording + Accessibility on the host; click “重启 App” after a screen grant.
+1. Install v1.2.0 on both; grant Screen Recording + Accessibility on the host; click “重启 App” after a screen grant.
 2. Host: enable “登录时启动 HGD Link” and “启动后自动开始托管”; keep the host logged in/unlocked (macOS cannot be controlled at the login window or with FileVault locked).
-3. Client: add a saved device; use the host's `.local` name (shown in 连接信息) instead of a DHCP IP; the code is stored in the Keychain.
+3. Client: add a saved device; use the host's `.local` name (shown in 连接信息) instead of a DHCP IP; the 29-character code is stored in the Keychain. Upgrading from 1.1.x rotates the old 6-digit code, so update the saved device once.
 4. Use “同步剪贴板” off if you copy secrets on either side.
 5. Two physical Macs are still required for real keyboard/mouse acceptance; loopback/self-control is not a substitute.
 
@@ -110,7 +116,10 @@ macOS discards synthetic keyboard events while a password manager/secure field h
 
 ### Is HGD Link secure on a shared/guest LAN?
 
-No. v1.1.0 still uses a 6-digit code that can be offline-cracked from an observed HMAC, has no transport encryption, reuses one token for media/file, does not authenticate the host, allows silent takeover, and auto-accepts files. Use only a trusted LAN or VPN; see SECURITY.md and issue #8.
+No. v1.2.0 uses a 125-bit code, v2 host proof, separate media/file tokens, a
+Keychain host code, and file caps/quarantine, but it still has no transport
+encryption, no host approval/trusted devices, and no takeover confirmation.
+Use only a trusted LAN or VPN; see SECURITY.md and issue #8.
 
 ### Can the host start without me logging in?
 

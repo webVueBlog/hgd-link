@@ -134,8 +134,9 @@ struct ClientPane: View {
                             .onChange(of: port) { _, _ in model.clearProbeResult() }
                             FormField(
                                 label: "连接码",
-                                placeholder: "主机上显示的 6 位数字",
+                                placeholder: "主机上显示的高熵连接码（兼容旧 6 位）",
                                 text: $password,
+                                secure: true,
                                 onSubmit: connect
                             )
                             .onChange(of: password) { _, _ in model.clearProbeResult() }
@@ -206,7 +207,10 @@ struct ClientPane: View {
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(model.isBusy)
 
-                        Toggle(isOn: $model.autoReconnect) {
+                        Toggle(isOn: Binding(
+                            get: { model.autoReconnect },
+                            set: { model.setAutoReconnect($0) }
+                        )) {
                             Text("断线后持续自动重连（可手动断开）")
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(.secondary)

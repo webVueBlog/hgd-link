@@ -90,8 +90,11 @@ public final class ClientService {
     private var hostControlPort: UInt16 = HostService.controlPort
     private var hostFilePort: UInt16 = HostService.filePort
     private var sessionPassword = ""
-    private var sessionToken: UInt64 = 0
+    private var fileToken: UInt64 = 0
     private var pendingSalt: Data?
+    private var negotiatedProtocolVersion: UInt16 = 1
+    private enum HandshakeState { case idle, awaitingChallenge, awaitingAuthResult, authenticated }
+    private var handshakeState: HandshakeState = .idle
     private var lastServerActivityAt = Date()
     private var lastRTT: Double = 0
 
@@ -200,6 +203,12 @@ public final class ClientService {
             connection.onData = { channel.append($0) }
             connection.onClose = { _ in semaphore.signal() }
             connection.start()
+            var hello = ByteWriter()
+            hello.u16(Auth.currentProtocolVersion)
+            hello.string("HGD Probe")
+            hello.u16(1)
+            hello.u16(1)
+            connection.send(MessageChannel.frame(.hello, hello.data))
             _ = semaphore.wait(timeout: .now() + timeout + 1)
             let finalResult: HostProbeResult
             lock.lock()
@@ -236,6 +245,9 @@ public final class ClientService {
         sessionPassword = password
         hostControlPort = controlPort
         hostFilePort = filePort
+        negotiatedProtocolVersion = 1
+        pendingSalt = nil
+        handshakeState = .awaitingChallenge
         state = .connecting
         log("正在连接 \(host):\(controlPort)")
 
@@ -302,7 +314,7 @@ public final class ClientService {
                     connection.start()
 
                     var hello = ByteWriter()
-                    hello.u16(1)
+                    hello.u16(Auth.currentProtocolVersion)
                     hello.string(localName)
                     hello.u16(localVideoPort)
                     hello.u16(localAudioPort)
@@ -326,6 +338,34 @@ public final class ClientService {
             self.state = .idle
             self.teardownConnections()
             self.log("已断开连接")
+        }
+    }
+
+    /// Applies the reconnect toggle immediately, not only on the next connect.
+    /// Turning it off cancels a scheduled retry and returns a failed/retrying
+    /// session to idle so the UI is no longer stuck.
+    public func setAutoReconnect(_ enabled: Bool) {
+        controlQueue.async { [weak self] in
+            guard let self else { return }
+            self.autoReconnectEnabled = enabled
+            guard !enabled else { return }
+            self.reconnectWorkItem?.cancel()
+            self.reconnectWorkItem = nil
+            switch self.state {
+            case .failed:
+                self.state = .idle
+                self.log("已关闭自动重连")
+            case .connecting, .authenticating:
+                if self.wasConnectedOnce {
+                    self.connectionGeneration &+= 1
+                    self.manualDisconnect = true
+                    self.state = .idle
+                    self.teardownConnections()
+                    self.log("已停止自动重连")
+                }
+            default:
+                break
+            }
         }
     }
 
@@ -430,13 +470,25 @@ public final class ClientService {
         lastServerActivityAt = Date()
         switch message.type {
         case .authChallenge:
+            guard handshakeState == .awaitingChallenge else {
+                fail("认证握手顺序错误")
+                return
+            }
             var reader = ByteReader(message.payload)
             guard let salt = reader.blob(maxLength: 64),
                   let name = reader.string(maxLength: 256),
-                  let version = reader.u16(), version == 1 else {
+                  let version = reader.u16() else {
                 fail("无法识别的认证请求")
                 return
             }
+            // A v2 client must not silently downgrade: a rogue v1 host could
+            // omit the host proof and still receive clipboard/files.
+            guard version == Auth.currentProtocolVersion else {
+                fail("主机协议版本过旧或非 HGD Link 主机，请升级主机后重试")
+                return
+            }
+            handshakeState = .awaitingAuthResult
+            negotiatedProtocolVersion = version
             pendingSalt = salt
             hostName = name
             let hmac = Auth.hmac(password: sessionPassword, salt: salt)
@@ -444,6 +496,10 @@ public final class ClientService {
             controlConnection?.send(MessageChannel.frame(.authResponse, hmac))
 
         case .authResult:
+            guard handshakeState == .awaitingAuthResult else {
+                fail("认证握手顺序错误")
+                return
+            }
             var reader = ByteReader(message.payload)
             guard let ok = reader.bool() else { fail("认证响应无效"); return }
             if !ok {
@@ -459,7 +515,33 @@ public final class ClientService {
                 fail("认证响应无效")
                 return
             }
-            sessionToken = token
+            if negotiatedProtocolVersion >= 2 {
+                guard let salt = pendingSalt,
+                      let videoToken = reader.u64(),
+                      let audioToken = reader.u64(),
+                      let fileToken = reader.u64(),
+                      let proof = reader.blob(maxLength: 64),
+                      proof.count == 32 else {
+                    fail("主机身份校验失败；请确认连接码与主机一致")
+                    return
+                }
+                let expected = Auth.hostProof(
+                    password: sessionPassword,
+                    salt: salt,
+                    tokens: [token, videoToken, audioToken, fileToken]
+                )
+                guard Auth.constantTimeEqual(expected, proof) else {
+                    fail("主机身份校验失败；请确认连接码与主机一致")
+                    return
+                }
+                self.fileToken = fileToken
+                videoQueue.sync { self.videoToken = videoToken }
+                audioQueue.sync { self.audioToken = audioToken }
+            } else {
+                self.fileToken = token
+            }
+            pendingSalt = nil
+            handshakeState = .authenticated
             hostName = name
             hostAudioEnabled = audio
             hostClipboardEnabled = clipboard
@@ -468,13 +550,13 @@ public final class ClientService {
             displays = DisplayInfo.decodeList(displayBlob)
             activeDisplayID = displays.first?.id
             videoQueue.sync {
-                videoToken = token
+                if negotiatedProtocolVersion < 2 { videoToken = token }
                 haveKeyframe = false
                 pendingVideo.removeAll()
                 lastDeliveredFrameID = 0
             }
             audioQueue.sync {
-                audioToken = token
+                if negotiatedProtocolVersion < 2 { audioToken = token }
                 pendingAudio.removeAll()
                 lastDeliveredAudioSeq = 0
                 audioEnabledOnAudioQueue = audio
@@ -673,7 +755,7 @@ public final class ClientService {
     private func connectFileChannel() {
         let host = hostAddress
         let port = hostFilePort
-        let token = sessionToken
+        let token = fileToken
         let generation = connectionGeneration
         fileChannelReady = false
         log("正在连接文件通道 \(host):\(port)")
@@ -1081,8 +1163,9 @@ public final class ClientService {
             pendingAudio.removeAll()
             audioToken = 0
         }
-        sessionToken = 0
+        fileToken = 0
         pendingSalt = nil
+        handshakeState = .idle
         videoFormat = nil
         displays = []
         activeDisplayID = nil

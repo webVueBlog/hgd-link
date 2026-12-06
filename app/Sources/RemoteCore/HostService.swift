@@ -8,17 +8,20 @@ public struct HostSettings: Sendable, Equatable {
     public var fps: Int
     public var audioEnabled: Bool
     public var clipboardEnabled: Bool
+    public var allowIncomingFiles: Bool
     public var preferredDisplayID: CGDirectDisplayID?
     public var codecPreference: CodecPreference
 
     public init(quality: QualityPreset = .high, fps: Int = 60,
                 audioEnabled: Bool = true, clipboardEnabled: Bool = true,
+                allowIncomingFiles: Bool = true,
                 preferredDisplayID: CGDirectDisplayID? = nil,
                 codecPreference: CodecPreference = .automatic) {
         self.quality = quality
         self.fps = fps
         self.audioEnabled = audioEnabled
         self.clipboardEnabled = clipboardEnabled
+        self.allowIncomingFiles = allowIncomingFiles
         self.preferredDisplayID = preferredDisplayID
         self.codecPreference = codecPreference
     }
@@ -48,7 +51,11 @@ private final class HostClientSession {
     var name = "未知设备"
     var videoPort: UInt16 = 0
     var audioPort: UInt16 = 0
+    var protocolVersion: UInt16 = 1
     var token: UInt64 = 0
+    var videoToken: UInt64 = 0
+    var audioToken: UInt64 = 0
+    var fileToken: UInt64 = 0
     var authenticated = false
     var lastActivityAt = Date()
 
@@ -120,6 +127,7 @@ public final class HostService {
         controlQueue.sync { settings }
     }
     public private(set) var password: String
+    public private(set) var rotatedLegacyCode = false
     public private(set) var displays: [DisplayInfo] = []
 
     public var localAddresses: [String] { UDPChannel.localIPv4Addresses() }
@@ -162,6 +170,7 @@ public final class HostService {
         var firstAt: Date
     }
     private var authFailures: [String: AuthFailureRecord] = [:]
+    private var secureInputNotified = false
 
     private var transferCounter: UInt32 = UInt32.random(in: 1...(UInt32.max / 2))
 
@@ -170,6 +179,7 @@ public final class HostService {
     private var videoReadyFlag = false
     private var formatSentFlag = false
     private var cachedKeyframe: EncodedVideoFrame?
+    private var cachedKeyframeAt: CFAbsoluteTime = 0
     private var awaitingFreshIDR = true
     private var frameCounter: UInt32 = 0
     private var pipelineGeneration = 0
@@ -181,6 +191,7 @@ public final class HostService {
     // Audio pipeline state — only touched on audioQueue.
     private var audioContext: HostAudioContext?
     private var audioReadyFlag = false
+    private var nextAudioSequence: UInt32 = 0
     private var audioPacketBuffer = [UInt8](repeating: 0, count: AudioPacketHeader.size + 1400)
 
     private let capturedFrames = LockedCounter()
@@ -193,13 +204,26 @@ public final class HostService {
         self.settings = settings
         if let forced = ProcessInfo.processInfo.environment["HGD_PASSWORD"], forced.count >= 4 {
             self.password = forced
-        } else if let saved = UserDefaults.standard.string(forKey: Self.passwordDefaultsKey),
-                  saved.count >= 4, saved.count <= 12 {
+        } else if let saved = HostCredentialStore.load(), (4...128).contains(saved.count) {
             self.password = saved
+        } else if let legacy = UserDefaults.standard.string(forKey: Self.passwordDefaultsKey),
+                  (4...12).contains(legacy.count) {
+            // One-time migration from v1.1's plaintext UserDefaults storage.
+            // A legacy short code is replaced (not migrated as-is): keeping a
+            // 6-digit verifier would keep the offline-cracking risk forever.
+            let generated = Auth.randomPassword()
+            if HostCredentialStore.save(generated) {
+                self.password = generated
+                self.rotatedLegacyCode = true
+                UserDefaults.standard.removeObject(forKey: Self.passwordDefaultsKey)
+            } else {
+                self.password = legacy
+            }
         } else {
             let generated = Auth.randomPassword()
             self.password = generated
-            UserDefaults.standard.set(generated, forKey: Self.passwordDefaultsKey)
+            HostCredentialStore.save(generated)
+            UserDefaults.standard.removeObject(forKey: Self.passwordDefaultsKey)
         }
         fileReceiver = FileReceiver()
         fileReceiver?.onProgress = { [weak self] progress in
@@ -406,7 +430,8 @@ public final class HostService {
         controlQueue.sync {
             let generated = Auth.randomPassword()
             password = generated
-            UserDefaults.standard.set(generated, forKey: Self.passwordDefaultsKey)
+            HostCredentialStore.save(generated)
+            UserDefaults.standard.removeObject(forKey: Self.passwordDefaultsKey)
             return generated
         }
     }
@@ -530,11 +555,9 @@ public final class HostService {
             }
             connection.start()
 
-            var writer = ByteWriter()
-            writer.blob(session.salt)
-            writer.string(Host.current().localizedName ?? "Mac")
-            writer.u16(1)
-            connection.send(MessageChannel.frame(.authChallenge, writer.data))
+            // The challenge is sent after `hello`, so the host knows whether
+            // the client understands protocol v2 (host proof). Sending it
+            // before the hello would force every peer to v1.
             self.log("收到来自 \(connection.peerHost) 的连接")
 
             self.controlQueue.asyncAfter(deadline: .now() + 10) { [weak self, weak session] in
@@ -561,7 +584,7 @@ public final class HostService {
         case .hello:
             guard !session.authenticated else { return }
             var reader = ByteReader(message.payload)
-            guard let version = reader.u16(), version == 1 else {
+            guard let version = reader.u16(), version == 1 || version == 2 else {
                 sendAuthFailure(session.connection, reason: "协议版本不匹配")
                 return
             }
@@ -571,9 +594,16 @@ public final class HostService {
                 session.connection.close()
                 return
             }
+            session.protocolVersion = version
             session.name = name.isEmpty ? "未知设备" : name
             session.videoPort = videoPort
             session.audioPort = audioPort
+
+            var challenge = ByteWriter()
+            challenge.blob(session.salt)
+            challenge.string(Host.current().localizedName ?? "Mac")
+            challenge.u16(version)
+            session.connection.send(MessageChannel.frame(.authChallenge, challenge.data))
 
         case .authResponse:
             guard pendingSessions.contains(where: { $0 === session }), !session.authenticated else { return }
@@ -624,7 +654,19 @@ public final class HostService {
         activeSession = session
         session.authenticated = true
         session.lastActivityAt = Date()
+        secureInputNotified = false
+        audioQueue.sync { nextAudioSequence = 0 }
         session.token = Auth.randomToken()
+        if session.protocolVersion >= 2 {
+            session.videoToken = Auth.randomToken()
+            session.audioToken = Auth.randomToken()
+            session.fileToken = Auth.randomToken()
+        } else {
+            // v1 peers only understand one token.
+            session.videoToken = session.token
+            session.audioToken = session.token
+            session.fileToken = session.token
+        }
 
         // Reply with token, host info, settings and the display list.
         var writer = ByteWriter()
@@ -634,6 +676,16 @@ public final class HostService {
         writer.u8(settings.audioEnabled ? 1 : 0)
         writer.u8(settings.clipboardEnabled ? 1 : 0)
         writer.blob(DisplayInfo.encodeList(displays))
+        if session.protocolVersion >= 2 {
+            writer.u64(session.videoToken)
+            writer.u64(session.audioToken)
+            writer.u64(session.fileToken)
+            writer.blob(Auth.hostProof(
+                password: password,
+                salt: session.salt,
+                tokens: [session.token, session.videoToken, session.audioToken, session.fileToken]
+            ))
+        }
         session.connection.send(MessageChannel.frame(.authResult, writer.data))
 
         state = .connected(client: session.name)
@@ -680,7 +732,8 @@ public final class HostService {
             videoQueue.async { [weak self] in
                 guard let self else { return }
                 self.awaitingFreshIDR = true
-                if self.formatSentFlag, self.cachedKeyframe != nil {
+                let age = CFAbsoluteTimeGetCurrent() - self.cachedKeyframeAt
+                if self.formatSentFlag, self.cachedKeyframe != nil, age < 0.35 {
                     self.flushCachedKeyframe(force: true)
                 }
             }
@@ -781,6 +834,14 @@ public final class HostService {
         } else {
             injector = InputInjector(displayID: display.id)
         }
+        injector?.onSecureInputBlocked = { [weak self] in
+            guard let self else { return }
+            self.controlQueue.async {
+                guard !self.secureInputNotified else { return }
+                self.secureInputNotified = true
+                self.sendNotice("主机开启了安全输入（密码/安全输入框），键盘输入已暂停；鼠标仍可用。")
+            }
+        }
 
         var displayWriter = ByteWriter()
         displayWriter.u32(display.id)
@@ -810,18 +871,20 @@ public final class HostService {
 
         pipelineGeneration &+= 1
         let generation = pipelineGeneration
-        let token = session.token
+        let videoToken = session.videoToken
+        let audioToken = session.audioToken
         let controlConnection = session.connection
         videoQueue.sync {
             videoContext = HostVideoContext(
                 generation: generation,
-                token: token,
+                token: videoToken,
                 destination: videoDestination,
                 controlConnection: controlConnection
             )
             videoReadyFlag = false
             formatSentFlag = false
             cachedKeyframe = nil
+            cachedKeyframeAt = 0
             awaitingFreshIDR = true
             frameCounter = 0
         }
@@ -841,10 +904,12 @@ public final class HostService {
 
         let audioEncoder: AudioCaptureEncoder?
         if settings.audioEnabled {
-            let audio = AudioCaptureEncoder(sampleRate: 48000)
+            let startingSequence = audioQueue.sync { nextAudioSequence }
+            let audio = AudioCaptureEncoder(sampleRate: 48000, startingSequence: startingSequence)
             audio.onPayload = { [weak self] payload, frames, seq in
                 guard let self else { return }
                 self.audioQueue.async {
+                    self.nextAudioSequence = seq &+ 1
                     self.sendAudioPayload(payload, frames: frames, seq: seq)
                 }
             }
@@ -854,7 +919,7 @@ public final class HostService {
             }
             self.audioEncoder = audio
             audioQueue.sync {
-                audioContext = HostAudioContext(token: token, destination: audioDestination)
+                audioContext = HostAudioContext(token: audioToken, destination: audioDestination)
                 audioReadyFlag = false
             }
             audioEncoder = audio
@@ -869,9 +934,15 @@ public final class HostService {
 
         let capture = CaptureEngine()
         self.capture = capture
+        let encodeCredit = EncodeCredit(limit: 3)
+        encoder.onFrameFinished = { encodeCredit.release() }
         capture.onVideoFrame = { [weak self, weak encoder] sampleBuffer in
             guard let self, let encoder,
                   let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            guard encodeCredit.acquire() else {
+                self.droppedFrames.add()
+                return
+            }
             self.capturedFrames.add()
             encoder.encode(pixelBuffer: pixelBuffer, pts: CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
         }
@@ -941,6 +1012,7 @@ public final class HostService {
             videoReadyFlag = false
             formatSentFlag = false
             cachedKeyframe = nil
+            cachedKeyframeAt = 0
             awaitingFreshIDR = false
         }
         audioQueue.sync {
@@ -968,6 +1040,7 @@ public final class HostService {
         guard let context = videoContext, context.generation == generation else { return }
         if frame.keyframe {
             cachedKeyframe = frame
+            cachedKeyframeAt = CFAbsoluteTimeGetCurrent()
             if formatSentFlag && videoReadyFlag {
                 awaitingFreshIDR = false
             }
@@ -1081,6 +1154,10 @@ public final class HostService {
                 connection.close()
                 return
             }
+            while self.pendingFileConnections.count >= 8 {
+                let oldest = self.pendingFileConnections.removeFirst()
+                oldest.close(reason: "文件通道排队超时")
+            }
             self.pendingFileConnections.append(connection)
             let channel = MessageChannel()
             var authenticated = false
@@ -1090,7 +1167,7 @@ public final class HostService {
                     guard message.type == .fileHello else { connection.close(); return }
                     var reader = ByteReader(message.payload)
                     guard let token = reader.u64() else { connection.close(); return }
-                    guard token == session.token else {
+                    guard token == session.fileToken else {
                         connection.close()
                         return
                     }
@@ -1148,6 +1225,13 @@ public final class HostService {
             handleClipboardMessage(message)
         case .fileBegin:
             guard let (id, name, size) = TransferPayload.decodeBegin(message.payload) else { return }
+            guard settings.allowIncomingFiles else {
+                var writer = ByteWriter()
+                writer.u32(id)
+                fileConnection?.send(MessageChannel.frame(.fileCancel, writer.data))
+                log("已拒绝文件接收（主机设置关闭）：\(name)")
+                return
+            }
             log("开始接收文件 \(name)（\(size) 字节）")
             fileReceiver?.begin(id: id, name: name, size: size)
         case .fileChunk:
@@ -1277,3 +1361,9 @@ public final class HostService {
         }
     }
 }
+
+// Host state is confined to `controlQueue`/`videoQueue`/`audioQueue`; the only
+// cross-queue values are `LockedCounter`, immutable snapshots, and callbacks
+// dispatched to the main queue. The networking API predates strict concurrency,
+// so this is an explicit exception documented in docs/ARCHITECTURE.md.
+extension HostService: @unchecked Sendable {}

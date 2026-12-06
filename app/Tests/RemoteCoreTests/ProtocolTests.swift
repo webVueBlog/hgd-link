@@ -1,4 +1,5 @@
 import XCTest
+import AppKit
 @testable import RemoteCore
 
 final class ProtocolTests: XCTestCase {
@@ -29,12 +30,61 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNotNil(error, "oversized frame must trigger a protocol error")
     }
 
+    func testMessageChannelRecoversAfterOversizedFrame() {
+        let channel = MessageChannel()
+        var messages: [Message] = []
+        channel.onMessage = { messages.append($0) }
+        channel.append(Data([0x7F, 0xFF, 0xFF, 0xFF, 0x10]))
+        channel.append(MessageChannel.frame(.ping, Data([0xAA])))
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertEqual(messages[0].type, .ping)
+        XCTAssertEqual(messages[0].payload, Data([0xAA]))
+    }
+
     func testHMACKnownVector() {
         // RFC 4231 test case 2: key "Jefe", data "what do ya want for nothing?"
         let mac = Auth.hmac(password: "Jefe", salt: Data("what do ya want for nothing?".utf8))
         XCTAssertEqual(mac.hexString, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
         XCTAssertTrue(Auth.constantTimeEqual(mac, mac))
         XCTAssertFalse(Auth.constantTimeEqual(mac, Data(repeating: 0, count: 32)))
+    }
+
+    func testHostProofBindsPasswordSaltAndToken() {
+        let salt = Data((0..<32).map(UInt8.init))
+        let token: UInt64 = 0x1122_3344_5566_7788
+        let proof = Auth.hostProof(password: "correct horse", salt: salt, tokens: [token, 7, 8, 9])
+        XCTAssertEqual(proof.count, 32)
+        XCTAssertTrue(Auth.constantTimeEqual(
+            proof,
+            Auth.hostProof(password: "correct horse", salt: salt, tokens: [token, 7, 8, 9])
+        ))
+        XCTAssertFalse(Auth.constantTimeEqual(
+            proof,
+            Auth.hostProof(password: "wrong horse", salt: salt, tokens: [token, 7, 8, 9])
+        ))
+        XCTAssertFalse(Auth.constantTimeEqual(
+            proof,
+            Auth.hostProof(password: "correct horse", salt: salt, tokens: [token, 7, 8, 10])
+        ))
+        XCTAssertFalse(Auth.constantTimeEqual(
+            proof,
+            Auth.hostProof(password: "correct horse", salt: Data(repeating: 1, count: 32), tokens: [token, 7, 8, 9])
+        ))
+    }
+
+    func testPairingCodeIsHighEntropyAndGrouped() {
+        let alphabet = Set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        var seen = Set<String>()
+        for _ in 0..<32 {
+            let code = Auth.randomPassword()
+            XCTAssertEqual(code.count, 29)
+            let groups = code.split(separator: "-")
+            XCTAssertEqual(groups.map(\.count), [5, 5, 5, 5, 5])
+            XCTAssertTrue(code.replacingOccurrences(of: "-", with: "").allSatisfy { alphabet.contains($0) })
+            XCTAssertFalse(code.allSatisfy(\.isNumber), "new pairing codes must not be 6-digit numeric codes")
+            seen.insert(code)
+        }
+        XCTAssertEqual(seen.count, 32, "pairing codes must not repeat")
     }
 
     func testVideoPacketHeaderRoundTrip() {
@@ -139,6 +189,108 @@ final class ProtocolTests: XCTestCase {
 private extension Data {
     var hexString: String {
         map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+final class FileReceiverTests: XCTestCase {
+    private func makeDirectory() -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hgd-file-tests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    func testPathTraversalStaysInsideDestination() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let receiver = FileReceiver(destination: directory)
+        let completed = expectation(description: "completed")
+        var completedURL: URL?
+        receiver.onCompleted = { _, url in
+            completedURL = url
+            completed.fulfill()
+        }
+        receiver.begin(id: 1, name: "../../evil.sh", size: 4)
+        receiver.chunk(id: 1, data: Data("test".utf8))
+        receiver.end(id: 1)
+        wait(for: [completed], timeout: 2)
+        XCTAssertEqual(completedURL?.deletingLastPathComponent().standardizedFileURL.path,
+                       directory.standardizedFileURL.path)
+        XCTAssertEqual(completedURL?.lastPathComponent, "evil.sh")
+    }
+
+    func testTruncatedTransferFailsAndRemovesPartialFile() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let receiver = FileReceiver(destination: directory)
+        let failed = expectation(description: "failed")
+        receiver.onFailed = { _ in failed.fulfill() }
+        receiver.onCompleted = { _, _ in XCTFail("truncated transfer must not complete") }
+        receiver.begin(id: 2, name: "partial.bin", size: 10)
+        receiver.chunk(id: 2, data: Data(repeating: 1, count: 5))
+        receiver.end(id: 2)
+        wait(for: [failed], timeout: 2)
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        XCTAssertTrue(leftovers.isEmpty, "partial file must be removed: \(leftovers)")
+    }
+
+    func testDeclaredSizeOverflowIsRejected() {
+        let directory = makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let receiver = FileReceiver(destination: directory)
+        let failed = expectation(description: "failed")
+        receiver.onFailed = { _ in failed.fulfill() }
+        receiver.begin(id: 3, name: "too-big.bin", size: 4)
+        receiver.chunk(id: 3, data: Data(repeating: 2, count: 5))
+        wait(for: [failed], timeout: 2)
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        XCTAssertTrue(leftovers.isEmpty)
+    }
+}
+
+final class EncodeCreditTests: XCTestCase {
+    func testBoundsInFlightAndRecovers() {
+        let credit = EncodeCredit(limit: 2)
+        XCTAssertTrue(credit.acquire())
+        XCTAssertTrue(credit.acquire())
+        XCTAssertFalse(credit.acquire())
+        XCTAssertEqual(credit.current, 2)
+        credit.release()
+        XCTAssertTrue(credit.acquire())
+        XCTAssertEqual(credit.current, 2)
+        credit.release()
+        credit.release()
+        XCTAssertEqual(credit.current, 0)
+        credit.release() // must not go negative
+        XCTAssertEqual(credit.current, 0)
+    }
+}
+
+final class ClipboardPrivacyTests: XCTestCase {
+    func testDisabledSyncDoesNotSendContentCopiedWhileOff() {
+        let name = "hgd.test.clipboard.\(UUID().uuidString)"
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name(name))
+        pasteboard.clearContents()
+        let sync = ClipboardSync(pasteboard: pasteboard)
+        var received: [ClipboardContent] = []
+        sync.onLocalContent = { received.append($0) }
+        sync.start()
+
+        sync.isEnabled = false
+        pasteboard.clearContents()
+        pasteboard.setString("secret-\(UUID().uuidString)", forType: .string)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertTrue(received.isEmpty)
+
+        sync.isEnabled = true
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertTrue(received.isEmpty, "content copied while sync was off must not be sent on enable")
+
+        pasteboard.clearContents()
+        pasteboard.setString("visible-after-enable", forType: .string)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(received.count, 1)
+        sync.stop()
     }
 }
 

@@ -14,7 +14,8 @@ public final class AudioCaptureEncoder {
     private var sourceFormat: AVAudioFormat?
     private var sequence: UInt32 = 0
 
-    public init(sampleRate: Double = 48000) {
+    public init(sampleRate: Double = 48000, startingSequence: UInt32 = 0) {
+        self.sequence = startingSequence
         targetFormat = AVAudioFormat(
             commonFormat: .pcmFormatFloat32,
             sampleRate: sampleRate,

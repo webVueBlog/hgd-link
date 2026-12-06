@@ -69,7 +69,7 @@ public final class MessageChannel {
                 | (Int(buffer[base + 2]) << 8) | Int(buffer[base + 3])
             guard length >= 0, length <= Self.maxFrameLength else {
                 onProtocolError?(.frameTooLarge(length))
-                consumed = buffer.count
+                consumed = 0
                 buffer.removeAll()
                 return
             }
@@ -107,10 +107,27 @@ public final class MessageChannel {
 // MARK: - Auth helpers
 
 public enum Auth {
+    /// v2 adds a host proof to `authResult`; v1 remains readable for older peers.
+    public static let currentProtocolVersion: UInt16 = 2
+
     public static func hmac(password: String, salt: Data) -> Data {
         let key = SymmetricKey(data: Data(password.utf8))
         let mac = HMAC<SHA256>.authenticationCode(for: salt, using: key)
         return Data(mac)
+    }
+
+    /// Proves to the client that the host also knows the pairing code.
+    /// Without this, any host that accepts a TCP connection can impersonate the
+    /// real host and receive clipboard/file data from the client. The proof
+    /// binds every token that follows in `authResult`.
+    public static func hostProof(password: String, salt: Data, tokens: [UInt64]) -> Data {
+        var message = salt
+        for token in tokens {
+            var bigEndianToken = token.bigEndian
+            withUnsafeBytes(of: &bigEndianToken) { message.append(contentsOf: $0) }
+        }
+        message.append(Data("HGD-HOST-PROOF-v2".utf8))
+        return hmac(password: password, salt: message)
     }
 
     public static func constantTimeEqual(_ a: Data, _ b: Data) -> Bool {
@@ -136,13 +153,17 @@ public enum Auth {
         return value
     }
 
+    /// 125-bit pairing code, grouped for transcription. The alphabet excludes
+    /// ambiguous characters (I/L/O/0/1). A 6-digit legacy code is still
+    /// accepted when loaded from an existing install, but new codes are not
+    /// offline-crackable.
     public static func randomPassword() -> String {
-        var value: UInt32 = 0
-        _ = withUnsafeMutableBytes(of: &value) { ptr in
-            SecRandomCopyBytes(kSecRandomDefault, 4, ptr.baseAddress!)
-        }
-        let number = Int(value % 1_000_000)
-        return String(format: "%06d", number)
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        let bytes = randomBytes(25)
+        let characters = bytes.map { alphabet[Int($0) % alphabet.count] }
+        return stride(from: 0, to: characters.count, by: 5).map {
+            String(characters[$0..<min($0 + 5, characters.count)])
+        }.joined(separator: "-")
     }
 }
 

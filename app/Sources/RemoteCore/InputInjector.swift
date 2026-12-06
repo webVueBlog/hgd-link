@@ -10,6 +10,16 @@ public final class InputInjector {
     /// them apart from physical input and avoid a feedback loop.
     public static let injectedEventTag: Int64 = 0x48474452
 
+    /// macOS discards synthetic keyboard events while a password/secure field
+    /// holds Secure Input. Fail closed instead of relying on that OS behavior.
+    public static func isSecureInputActive() -> Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+              let pid = session["kCGSSessionSecureInputPID"] as? Int else { return false }
+        return pid > 0
+    }
+
+    public var onSecureInputBlocked: (() -> Void)?
+
     private let queue = DispatchQueue(label: "hgd.input.injector")
     private var displayID: CGDirectDisplayID
     private var bounds: CGRect
@@ -19,6 +29,7 @@ public final class InputInjector {
     private var rightDown = false
     private var otherDown = false
     private var pressedKeys: Set<UInt16> = []
+    private var pressedModifierKeys: Set<UInt16> = []
     private var scrollAccumX: Double = 0
     private var scrollAccumY: Double = 0
     private var virtualX: CGFloat
@@ -75,12 +86,26 @@ public final class InputInjector {
             case .scroll(let dx, let dy):
                 self.postScroll(dx: dx, dy: dy)
             case .key(let keyCode, let down, let flagsByte):
+                guard !Self.isSecureInputActive() else {
+                    self.releaseAllLocked()
+                    self.onSecureInputBlocked?()
+                    return
+                }
                 self.flags = Self.cgFlags(from: flagsByte)
-                if !Self.isModifierKey(keyCode) {
-                    if down { self.pressedKeys.insert(keyCode) } else { self.pressedKeys.remove(keyCode) }
+                if Self.isModifierKey(keyCode) {
+                    if down { self.pressedModifierKeys.insert(keyCode) } else { self.pressedModifierKeys.remove(keyCode) }
+                } else if down {
+                    self.pressedKeys.insert(keyCode)
+                } else {
+                    self.pressedKeys.remove(keyCode)
                 }
                 self.postKey(keyCode: keyCode, down: down, isModifier: Self.isModifierKey(keyCode))
             case .flags(let flagsByte):
+                guard !Self.isSecureInputActive() else {
+                    self.releaseAllLocked()
+                    self.onSecureInputBlocked?()
+                    return
+                }
                 self.applyFlags(Self.cgFlags(from: flagsByte))
             }
         }
@@ -92,17 +117,26 @@ public final class InputInjector {
     /// the up-events are posted.
     public func releaseAll() {
         queue.async { [self] in
-            releaseButtonsLocked()
-            let keys = self.pressedKeys
-            self.pressedKeys.removeAll()
-            let old = self.flags
-            self.flags = []
-            for key in keys {
-                self.postKey(keyCode: key, down: false, isModifier: false)
-            }
-            for (mask, keyCode) in Self.modifierKeys where old.contains(mask) {
-                self.postFlagsChanged(keyCode: keyCode)
-            }
+            self.releaseAllLocked()
+        }
+    }
+
+    private func releaseAllLocked() {
+        releaseButtonsLocked()
+        let keys = self.pressedKeys
+        self.pressedKeys.removeAll()
+        let modifiers = self.pressedModifierKeys
+        self.pressedModifierKeys.removeAll()
+        let old = self.flags
+        self.flags = []
+        for key in keys {
+            self.postKey(keyCode: key, down: false, isModifier: false)
+        }
+        for key in modifiers {
+            self.postKey(keyCode: key, down: false, isModifier: true)
+        }
+        for (mask, keyCode) in Self.modifierKeys where old.contains(mask) {
+            self.postFlagsChanged(keyCode: keyCode)
         }
     }
 

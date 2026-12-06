@@ -4,34 +4,36 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.0.x (macOS) | ✅ |
+| 1.2.x (macOS) | ✅ |
+| 1.1.x (macOS) | ⚠️ security fixes only; upgrade to 1.2.x |
 | main branch | ✅ |
 | Windows | Not released |
 
-## Critical known limitations (v1.1.0)
+## Critical known limitations (v1.2.0)
 
 These are **not** fixed yet; do not treat HGD Link as secure on a hostile LAN:
 
-- **6-digit code**: the host sends a salt to any pre-auth peer and the client
-  returns HMAC-SHA256(password, salt). An observed transcript allows an offline
-  brute force of the 6-digit code. The online throttle does not help.
 - **No transport encryption or post-auth integrity**: control/file TCP and
   UDP video/audio are plaintext; a LAN attacker can read screen/audio/keys/
   clipboard/files and inject traffic.
-- **Token reuse**: the same session token is used for video, audio, and the
-  file channel; a sniffed video packet can authenticate the file channel.
-- **No host authentication**: the client sends the verifier to whoever answers;
-  a rogue host can harvest it and push files/clipboard.
-- **Silent takeover**: a client with the correct code can replace the active
-  session without host approval. Rotating the code does not close an active
-  session; the UI text was corrected.
-- **File auto-accept**: received files are written automatically; no first-use
-  consent, quota, or hash verification. Do not run unattended on a sensitive
-  machine unless you accept this.
-- **Secure Input**: macOS blocks synthetic keyboard events while a secure input
-  field is focused; this is an OS security behavior.
+- **No host approval / trusted devices**: a client with the correct code can
+  replace the active session without a host confirmation. Rotating the code
+  does not close an active session.
+- **Files are accepted when the host toggle is on**: there is no per-file
+  consent prompt and no SHA-256 field on the wire. v1.2.0 adds an 8 GB/file
+  cap, 8-concurrent cap, declared-size enforcement, exclusive-create, and a
+  quarantine xattr; it does not prove content integrity end to end.
+- **Secure Input**: synthetic keyboard injection now fails closed (keys are
+  released and the client is notified) while Secure Input is active. It does
+  not bypass the OS behavior.
 - **TCC/ad-hoc**: rebuilds reset Screen Recording/Accessibility. A stable
   Developer ID/notarization is the release fix; no TCC bypass is implemented.
+
+v1.2.0 replaces the legacy 6-digit verifier with a 125-bit grouped code (legacy
+codes are rotated on upgrade), adds a v2 host proof, separates video/audio/file
+tokens, moves the host code to the Keychain, and caps pending file connections.
+A passive observer still sees the session content because the transport is
+plaintext.
 
 See the security issue (#8) and roadmap. Use a trusted network or VPN only.
 
@@ -39,17 +41,19 @@ See the security issue (#8) and roadmap. Use a trusted network or VPN only.
 
 HGD Link is designed for **trusted local networks**:
 
-- Authentication: HMAC-SHA256 challenge-response; persistent 6-digit code;
-  rate limiting and a 10-second auth timeout.
-- Transport: custom TCP control/file and UDP video/audio with random session
-  tokens. **There is no transport encryption.** Traffic can be observed or
-  modified by anyone on the same network path.
+- Authentication: HMAC-SHA256 challenge-response with a 125-bit grouping code,
+  v2 host proof (the client rejects a v1 downgrade), rate limiting, and a
+  10-second auth timeout.
+- Transport: custom TCP control/file and UDP video/audio with separate
+  per-channel session tokens. **There is no transport encryption.** Traffic can
+  be observed or modified by anyone on the same network path.
 - File transfer: received names are sanitized; files go to a dedicated
-  directory; partial files are cleaned up.
+  directory; 8 GB/file and 8-concurrent caps; declared-size enforcement;
+  exclusive create; quarantine xattr; partial files cleaned up.
 - Clipboard: text and PNG images are synchronized; the remote can read and
   write your clipboard.
 - Input: the host injects real mouse/keyboard events and requires macOS
-  Accessibility permission.
+  Accessibility permission; Secure Input pauses keyboard injection.
 
 **Do not expose the control/file/UDP ports directly to the public internet.**
 Use a trusted LAN, a VPN, or a secured tunnel. If you need remote access over

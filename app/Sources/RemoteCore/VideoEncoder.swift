@@ -21,6 +21,39 @@ public enum VideoEncoderError: Error, LocalizedError {
     }
 }
 
+/// Bounds how many captured frames may be waiting inside the encoder. Without
+/// this, a 4.7 MP/120 screen can queue hundreds of megabytes behind a slower
+/// encoder. Drop before encoding so frame IDs stay contiguous.
+public final class EncodeCredit: @unchecked Sendable {
+    private let limit: Int
+    private var inFlight = 0
+    private let lock = NSLock()
+
+    public init(limit: Int = 3) {
+        self.limit = max(1, limit)
+    }
+
+    public func acquire() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard inFlight < limit else { return false }
+        inFlight += 1
+        return true
+    }
+
+    public func release() {
+        lock.lock()
+        inFlight = max(0, inFlight - 1)
+        lock.unlock()
+    }
+
+    public var current: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return inFlight
+    }
+}
+
 /// Hardware H.264 / HEVC encoder with low-latency, no-B-frame settings.
 public final class VideoEncoder {
     public let codec: VideoCodec
@@ -33,6 +66,9 @@ public final class VideoEncoder {
     public var onParameterSets: ((VideoFormat) -> Void)?
     public var onError: ((String) -> Void)?
     public var onDroppedFrame: (() -> Void)?
+    /// Called exactly once for every accepted `encode` call, on the encoder
+    /// queue. The host uses it to release a capture-to-encode credit.
+    public var onFrameFinished: (() -> Void)?
 
     private var session: VTCompressionSession?
     private let queue = DispatchQueue(label: "hgd.video.encoder")
@@ -106,7 +142,11 @@ public final class VideoEncoder {
 
     public func encode(pixelBuffer: CVPixelBuffer, pts: CMTime) {
         queue.async { [weak self] in
-            guard let self, let session = self.session else { return }
+            guard let self else { return }
+            guard let session = self.session else {
+                self.onFrameFinished?()
+                return
+            }
             var frameProperties: CFDictionary?
             if self.forceKeyframeNext {
                 frameProperties = [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary
@@ -123,6 +163,7 @@ public final class VideoEncoder {
                 infoFlagsOut: &infoFlags
             ) { [weak self] status, encodeFlags, sampleBuffer in
                 guard let self else { return }
+                self.onFrameFinished?()
                 if status != noErr {
                     if status != -12902 { // kVTVideoEncoderMalfunctionErr: transient, keep going
                         self.onError?("编码失败 (\(status))")
@@ -138,6 +179,7 @@ public final class VideoEncoder {
             }
             if status != noErr {
                 self.onError?("送帧到编码器失败 (\(status))")
+                self.onFrameFinished?()
             }
         }
     }
@@ -244,3 +286,8 @@ public final class VideoEncoder {
 private func VTCompressionSessionSetProperty(_ session: VTCompressionSession, key: CFString, value: CFTypeRef?) {
     VTSessionSetProperty(session, key: key, value: value)
 }
+
+// Encoder state and VideoToolbox calls are confined to `queue`; callbacks are
+// delivered on that queue or documented VideoToolbox queues. VideoToolbox is
+// not Sendable, so this is an explicit exception rather than a compiler claim.
+extension VideoEncoder: @unchecked Sendable {}

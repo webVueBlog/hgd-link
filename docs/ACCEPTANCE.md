@@ -1,6 +1,6 @@
 # Acceptance
 
-This is the public acceptance record for v1.1.0 (macOS). The same table is on
+This is the public acceptance record for v1.2.0 (macOS). The same table is on
 the [site](https://webvueblog.github.io/hgd-link/#acceptance). Status is based
 on reproducible evidence; blockers are explicit, not hidden.
 
@@ -12,8 +12,8 @@ Self-test: host + client in one process over loopback. GUI: two app instances
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| ✅ 通过 | 18 | self-test or real-machine evidence |
-| ⚠️ 部分 | 4 | capability exists but hardware/architecture limits |
+| ✅ 通过 | 17 | self-test or real-machine evidence |
+| ⚠️ 部分 | 5 | capability exists but hardware/architecture limits |
 | ❌ 阻塞 | 3 | requires user action, second Mac, or Windows environment |
 
 ## Matrix
@@ -27,15 +27,15 @@ Self-test: host + client in one process over loopback. GUI: two app instances
 | 05 | 120 fps end-to-end | ⚠️ | Display 60 Hz; 4.7 MP encode ~76 fps; UI warns |
 | 06 | 48 kHz stereo audio | ✅ | ~50 packets/s, 48000 frames/s rendered |
 | 07 | Mouse full operations | ✅ | move/click/double/right/middle/drag/wheel/modifiers |
-| 08 | Keyboard / focus release | ✅ | ⌘ shortcut; Finder switch sends keyUp/leftMouseUp |
+| 08 | Keyboard / focus release | ✅ | self-test passes when Secure Input is inactive; Secure Input is reported as SKIP, not pass |
 | 09 | Same-Mac self-control | ✅ | installed app: window hidden, tagged injection, ⌃⌘Q restore |
-| 10 | Bidirectional files / cancel / reconnect | ✅ | self-test; 128 KB chunks + backpressure |
+| 10 | Bidirectional files / cancel / reconnect | ✅ | self-test; 128 KB chunks + backpressure; truncated transfer is rejected |
 | 11 | Clipboard text + PNG | ✅ | 12 MB; dedicated file channel (input not blocked) |
-| 12 | Multi-display switching | ✅ | self-test; single physical display only |
-| 13 | Auth / throttle / takeover / reconnect | ✅ | HMAC; 8 bad codes throttled; new-device takeover |
+| 12 | Multi-display switching | ⚠️ | single physical display; self-test reports SKIP, not pass; dual-display untested |
+| 13 | Auth / throttle / takeover / reconnect | ✅ | v2 host proof; 8 bad codes throttled; new-device takeover |
 | 14 | Permission prompt fix | ✅ | no auto TCC prompt; 2 s poll; path; relaunch button |
 | 15 | Current running instance permissions | ✅ | Screen Recording + Accessibility green in authorized context |
-| 16 | Current macOS package | ✅ | 1.7 MB zip, Apple Silicon, macOS 14+ |
+| 16 | Current macOS package | ✅ | v1.2.0 zip, license included, Apple Silicon, macOS 14+ |
 | 17 | Double-click TCC entry | ❌ | old entry tied to old signature; one-time System Settings –/+ needed |
 | 18 | Two-Mac physical | ❌ | no second Mac; protocol/input covered by loopback |
 | 19 | Windows | ❌ | no Windows environment; not built/tested; no download |
@@ -92,14 +92,29 @@ The numbers are measured, not theoretical. Actual LAN throughput depends on the
 router, Wi-Fi, and motion in the captured screen; a static screen uses far less
 than the configured bitrate.
 
-## v1.1.0 update (2026-12-06)
+## v1.2.0 update (2026-12-06)
 
-The site and README were updated for v1.1.0:
-
-- 4K naming corrected: the measured macOS row is **2704×1756 (4.7 MP) @60**, not 3840×2160. The highest 4K preset exists but was not tested on a 4K display.
-- New: saved devices/address book with codes in the Keychain; unattended (launch at login + auto-start host + waiting keep-awake); continuous reconnect; `.local` hostname; clipboard Concealed/Transient filter and client toggle; host settings persistence.
-- Acceptance counts now 18 ✅ / 4 ⚠️ / 3 ❌ on the 25-row site table. The two new ⚠️ are saved devices and unattended access (implemented; need two-Mac/login/TCC real-world acceptance).
-- 13 unit tests (`swift test`) cover framing, HMAC vector, video/audio headers, input events, display lists, quality presets, clipboard, and the pointer dispatcher.
-- Self-test: PASS with a **Secure Input skip** note when a password field holds system Secure Input (macOS discards synthetic keyboard events; this is not an app bug). Close the password/secure field to rerun the keyboard case.
-- Critical security limitations remain and are documented in SECURITY.md: 6-digit offline-crackable code, unencrypted transport, token reuse, no host authentication, silent takeover, file auto-accept. Trusted LAN/VPN only.
-- TCC (normal double-click registration), two-Mac physical testing, and Windows full parity remain blocked by the user's system/hardware (no fake checks).
+- Security: 125-bit grouped connection code; v2 host proof; client rejects a
+  silent v1 downgrade; video/audio/file tokens separated; host code moved from
+  UserDefaults to the login Keychain; legacy 6-digit codes rotated on upgrade.
+- Files: 8 GB/file and 8-concurrent caps; declared-size enforcement; `O_EXCL`
+  create; 0600 file mode; quarantine xattr; truncated/overlong transfers fail
+  and remove the partial file. Host can disable incoming files.
+- Reliability: encode in-flight credit (3), stale IDR cache limit, clipboard
+  off/on leak fixed, reconnect toggle wired mid-session, saved-device upsert,
+  login-item `.requiresApproval` handling, client keep-awake, display selection
+  persistence.
+- Secure Input: keyboard injection fails closed and notifies the client.
+- Acceptance counts are **17 ✅ / 5 ⚠️ / 3 ❌** on the 25-row table. Row 12
+  (multi-display) is ⚠️ because the self-test reports **SKIP** on a single
+  physical display instead of claiming a pass.
+- 21 unit tests (`swift test`) cover framing, HMAC/host proof, pairing codes,
+  headers, input events, display lists, quality presets, clipboard privacy,
+  pointer dispatcher, encode credit, and file receiver safety.
+- Installed v1.2.0 self-test: **PASS, 22.9 s, 57 fps, RTT 0.4 ms, 0 dropped**;
+  display switch and Secure Input cases are SKIP when not exercisable; exit
+  code is non-zero on failure.
+- Remaining security limits: no transport encryption, no host approval/trusted
+  devices, silent takeover, no per-file consent/SHA-256. Trusted LAN/VPN only.
+- TCC (normal double-click registration), two-Mac physical testing, and Windows
+  full parity remain blocked by the user's system/hardware (no fake checks).

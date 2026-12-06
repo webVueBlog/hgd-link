@@ -135,15 +135,18 @@ See [PROTOCOL.md](PROTOCOL.md) for the cross-platform details.
 
 ## Known technical debt
 
-- `HostService` (~1.2k lines) and `ClientService` (~1k lines) are monoliths;
+- `HostService` (~1.37k lines) and `ClientService` (~1.19k lines) are monoliths;
   split into session/video/audio/file/input coordinators.
-- `InputCaptureView` and `SelfControlController` duplicate pointer throttling
-  and mapping; extract a shared input-event pipeline.
+- `InputCaptureView` and `SelfControlController` share the dispatcher but still
+  duplicate pointer mapping; extract a shared mapper.
 - Video reassembly allocates `[Data?]` per frame and copies chunks; use a
   preallocated buffer pool.
 - UDP has no FEC/retransmission or adaptive bitrate; packet loss triggers IDR.
-- No unit-test target; the 25 s self-test is the main safety net.
-- UDP/control are not encrypted; HMAC + tokens only. Trusted LAN only.
+- 21 unit tests cover protocol/file/clipboard/encode-credit; reassembly,
+  injector release, and handshake transcripts are still missing.
+- UDP/control are not encrypted; HMAC + v2 host proof + per-channel tokens only.
+  Trusted LAN only.
+- No host approval/trusted-device flow; takeover is not host-confirmed.
 - `DisplayInfo` does not carry display origin; self-control is limited to the
   main display.
 - Ad-hoc signing/TCC; stable signing + notarization are not done.
@@ -154,7 +157,8 @@ See [PROTOCOL.md](PROTOCOL.md) for the cross-platform details.
   display switch, input (mouse/double/drag/right/middle/scroll/modifiers/
   keyboard), reconnect, clipboard, auth throttling.
 - `--encoder-bench`: hardware encode/decode throughput at 1080p/1440p/4.7 MP.
-- CI: `swift build -c release` only; hosted runners cannot grant TCC.
+- CI: the prepared workflow runs `swift test` + `swift build -c release`; it is
+  not enabled, and hosted runners cannot grant TCC for the self-test.
 - Manual: two Macs, Intel/Apple Silicon, multi-display, audio devices,
   permission flows, network loss.
 

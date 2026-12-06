@@ -24,7 +24,9 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     @Published var codecPreference: CodecPreference = .automatic
     @Published var audioEnabled = true
     @Published var clipboardEnabled = true
+    @Published var allowIncomingFiles = true
     @Published var password = ""
+    @Published var credentialNotice: String?
     @Published var addresses: [String] = []
     @Published var hasScreenPermission = false
     @Published var hasAXPermission = false
@@ -36,11 +38,15 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     let service: HostService
     private var toastWorkItem: DispatchWorkItem?
     private var permissionTimer: Timer?
+    private var preferredDisplayID: CGDirectDisplayID?
 
     init(service: HostService = HostService()) {
         self.service = service
         self.service.delegate = self
         password = service.currentPassword
+        if service.rotatedLegacyCode {
+            credentialNotice = "连接码已升级为高熵格式（旧 6 位码不再使用）。请在控制端重新输入并保存设备。"
+        }
         addresses = service.localAddresses
         displays = DisplayInfo.queryAll()
         launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -69,6 +75,10 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         }
         if defaults.object(forKey: "hgd.audio") != nil { audioEnabled = defaults.bool(forKey: "hgd.audio") }
         if defaults.object(forKey: "hgd.clipboard") != nil { clipboardEnabled = defaults.bool(forKey: "hgd.clipboard") }
+        if defaults.object(forKey: "hgd.incomingFiles") != nil { allowIncomingFiles = defaults.bool(forKey: "hgd.incomingFiles") }
+        if let savedDisplay = defaults.object(forKey: "hgd.display") as? Int, savedDisplay > 0 {
+            preferredDisplayID = CGDirectDisplayID(savedDisplay)
+        }
         applySettings()
     }
 
@@ -164,7 +174,8 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
             fps: fps,
             audioEnabled: audioEnabled,
             clipboardEnabled: clipboardEnabled,
-            preferredDisplayID: service.settingsSnapshot.preferredDisplayID,
+            allowIncomingFiles: allowIncomingFiles,
+            preferredDisplayID: preferredDisplayID,
             codecPreference: codecPreference
         ))
         let defaults = UserDefaults.standard
@@ -173,6 +184,7 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         defaults.set(codecPreference.rawValue, forKey: "hgd.codec")
         defaults.set(audioEnabled, forKey: "hgd.audio")
         defaults.set(clipboardEnabled, forKey: "hgd.clipboard")
+        defaults.set(allowIncomingFiles, forKey: "hgd.incomingFiles")
     }
 
     func disconnectClient() {
@@ -180,6 +192,8 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     }
 
     func switchToDisplay(_ displayID: CGDirectDisplayID) {
+        preferredDisplayID = displayID
+        UserDefaults.standard.set(Int(displayID), forKey: "hgd.display")
         service.selectDisplay(displayID)
     }
 
@@ -195,6 +209,11 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         if ax != hasAXPermission { hasAXPermission = ax }
         if screen && !wasGranted && isConnected {
             service.restartCapture()
+        }
+        if autoStartHost && screen && !isRunning && !isConnected {
+            DispatchQueue.main.async { [weak self] in
+                self?.autoStartIfNeeded()
+            }
         }
         let newAddresses = service.localAddresses
         if newAddresses != addresses { addresses = newAddresses }
@@ -215,15 +234,26 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
+        guard enabled == false || Bundle.main.bundlePath.hasPrefix("/Applications/") else {
+            launchAtLogin = false
+            showToast("请先把 HGD 安装到 /Applications，再开启登录时启动")
+            return
+        }
         do {
             if enabled {
                 try SMAppService.mainApp.register()
             } else {
                 try SMAppService.mainApp.unregister()
             }
-            launchAtLogin = enabled
+            let status = SMAppService.mainApp.status
+            launchAtLogin = status == .enabled
             UserDefaults.standard.set(enabled, forKey: "hgd.launchAtLogin")
-            showToast(enabled ? "已开启登录时启动" : "已关闭登录时启动")
+            if enabled && status == .requiresApproval {
+                showToast("登录项需要批准：请在系统设置 → 通用 → 登录项中允许 HGD")
+                SMAppService.openSystemSettingsLoginItems()
+            } else {
+                showToast(enabled ? "已开启登录时启动" : "已关闭登录时启动")
+            }
         } catch {
             launchAtLogin = SMAppService.mainApp.status == .enabled
             UserDefaults.standard.set(launchAtLogin, forKey: "hgd.launchAtLogin")
@@ -298,8 +328,12 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         let urls = urls.filter { $0.isFileURL }
         let directories = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
         let files = urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true }
-        if !directories.isEmpty { showToast("暂不支持文件夹，请压缩后发送") }
-        guard !files.isEmpty else { return }
+        guard !files.isEmpty else {
+            if !directories.isEmpty {
+                showToast("暂不支持文件夹，请压缩后发送")
+            }
+            return
+        }
         var started = 0
         let group = DispatchGroup()
         for url in files {
@@ -311,10 +345,12 @@ final class HostViewModel: ObservableObject, HostServiceDelegate {
         }
         group.notify(queue: .main) { [weak self] in
             guard let self else { return }
+            let skipped = directories.count
             if started == 0 {
-                self.showToast("文件通道未就绪")
+                self.showToast(skipped > 0 ? "文件未发送；文件夹暂不支持，请压缩后发送" : "文件通道未就绪")
             } else {
-                self.showToast(started == 1 ? "开始发送 \(files[0].lastPathComponent)" : "开始发送 \(started) 个文件")
+                let base = started == 1 ? "开始发送 \(files[0].lastPathComponent)" : "开始发送 \(started) 个文件"
+                self.showToast(skipped > 0 ? "\(base)，跳过 \(skipped) 个文件夹" : base)
             }
         }
     }
@@ -407,18 +443,32 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
     let frameSink = VideoFrameSink()
     let service: ClientService
     private var toastWorkItem: DispatchWorkItem?
+    private var activity: NSObjectProtocol?
 
     init(service: ClientService = ClientService()) {
         self.service = service
         self.service.delegate = self
         clipboardEnabled = UserDefaults.standard.object(forKey: "hgd.clientClipboard") as? Bool ?? true
+        autoReconnect = UserDefaults.standard.object(forKey: "hgd.clientReconnect") as? Bool ?? true
         service.setClipboardEnabled(clipboardEnabled)
+        service.setAutoReconnect(autoReconnect)
+    }
+
+    func setAutoReconnect(_ enabled: Bool) {
+        autoReconnect = enabled
+        UserDefaults.standard.set(enabled, forKey: "hgd.clientReconnect")
+        service.setAutoReconnect(enabled)
     }
 
     func setClipboardEnabled(_ enabled: Bool) {
         clipboardEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "hgd.clientClipboard")
         service.setClipboardEnabled(enabled)
+    }
+
+    var isRetrying: Bool {
+        if case .failed = state { return autoReconnect }
+        return false
     }
 
     var isConnected: Bool {
@@ -464,8 +514,7 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
         if case .failed = state { state = .idle }
         DispatchQueue.global(qos: .userInitiated).async {
             let result = ClientService.probeHost(host: trimmed, port: port)
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
+            DispatchQueue.main.async {
                 self.probing = false
                 switch result {
                 case .success(let name):
@@ -604,6 +653,14 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
     func clientService(_ service: ClientService, didChangeState state: ClientState) {
         self.state = state
         switch state {
+        case .connected:
+            beginClientActivity()
+        case .idle, .failed:
+            endClientActivity()
+        default:
+            break
+        }
+        switch state {
         case .idle:
             frameSink.reset()
             videoSize = .zero
@@ -613,6 +670,21 @@ final class ClientViewModel: ObservableObject, ClientServiceDelegate {
             showToast(message)
         default:
             break
+        }
+    }
+
+    private func beginClientActivity() {
+        guard activity == nil else { return }
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled],
+            reason: "HGD Link remote control session"
+        )
+    }
+
+    private func endClientActivity() {
+        if let activity {
+            ProcessInfo.processInfo.endActivity(activity)
+            self.activity = nil
         }
     }
 

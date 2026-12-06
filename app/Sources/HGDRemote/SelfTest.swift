@@ -46,6 +46,7 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
     private var mouseReason = ""
     private var keyboardOK = false
     private var keyboardSkipped = false
+    private var displaySwitchSkipped = false
     private var keyboardEvents = 0
     private var lastKeyFlags: CGEventFlags = []
     private var eventTap: CFMachPort?
@@ -193,10 +194,11 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
             beginDisplaySwitch()
         }
         if phase == 1, !hostDisplaySwitchTriggered,
-           let displayID = client.activeDisplayID ?? client.displays.first?.id {
+           let current = client.activeDisplayID,
+           let other = client.displays.first(where: { $0.id != current }) {
             hostDisplaySwitchTriggered = true
-            print("SELFTEST host-initiated display switch")
-            host.selectDisplay(displayID)
+            print("SELFTEST host-initiated display switch \(current) -> \(other.id)")
+            host.selectDisplay(other.id)
             host.refreshDisplays()
         }
     }
@@ -274,15 +276,22 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
 
     private func beginDisplaySwitch() {
         guard phase == 0 else { return }
-        guard let displayID = client.activeDisplayID ?? client.displays.first?.id else {
+        guard let activeID = client.activeDisplayID ?? client.displays.first?.id else {
             finish(success: false, reason: "没有可切换的显示器")
+            return
+        }
+        guard let alternate = client.displays.first(where: { $0.id != activeID }) else {
+            displaySwitchSkipped = true
+            print("SELFTEST display switch SKIP: only one physical display; start audio phase")
+            phase = 2
+            beginAudioTest()
             return
         }
         phase = 1
         phaseFrames = 0
         formatSeenInPhase = false
-        print("SELFTEST begin display switch, phase=1")
-        client.selectDisplay(displayID)
+        print("SELFTEST begin display switch \(activeID) -> \(alternate.id)")
+        client.selectDisplay(alternate.id)
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
             guard let self, !self.finished, self.phase == 1 else { return }
             print("SELFTEST phase1 fallback: advancing to audio")
@@ -1048,12 +1057,6 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
             channel.onMessage = { message in
                 switch message.type {
                 case .authChallenge:
-                    var hello = ByteWriter()
-                    hello.u16(1)
-                    hello.string("auth-probe")
-                    hello.u16(50000)
-                    hello.u16(50001)
-                    conn.send(MessageChannel.frame(.hello, hello.data))
                     conn.send(MessageChannel.frame(.authResponse, Data(repeating: 0, count: 32)))
                 case .authResult:
                     var reader = ByteReader(message.payload)
@@ -1066,6 +1069,12 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
             }
             conn.onClose = { _ in finishProbe("连接关闭") }
             conn.start()
+            var hello = ByteWriter()
+            hello.u16(Auth.currentProtocolVersion)
+            hello.string("auth-probe")
+            hello.u16(50000)
+            hello.u16(50001)
+            conn.send(MessageChannel.frame(.hello, hello.data))
         } catch {
             finishProbe("连接失败：\(error.localizedDescription)")
         }
@@ -1088,7 +1097,11 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
         let summary = issues.isEmpty
             ? "全部通过：视频、音频、双向文件、文件取消、主机/控制端切屏、鼠标/双击/拖拽/右键/滚轮/修饰键/键盘注入、断线自动重连、剪贴板文本/图片端到端、认证限速"
             : issues.joined(separator: "；")
-        finish(success: issues.isEmpty, reason: summary)
+        var notes: [String] = []
+        if keyboardSkipped { notes.append("键盘注入 SKIP（Secure Input）") }
+        if displaySwitchSkipped { notes.append("切屏 SKIP（单物理显示器）") }
+        let finalReason = notes.isEmpty ? summary : "\(summary)；\(notes.joined(separator: "；"))"
+        finish(success: issues.isEmpty, reason: finalReason)
     }
 
     private func finish(success: Bool, reason: String) {
@@ -1103,8 +1116,9 @@ final class SelfTestController: NSObject, NSApplicationDelegate, HostServiceDele
         client.disconnect()
         host.stop()
         print(String(format: "SELFTEST >>> %@ (%.1fs): %@", success ? "PASS" : "FAIL", elapsed, reason))
+        let exitCode: Int32 = success ? 0 : 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            NSApp.terminate(nil)
+            exit(exitCode)
         }
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 public enum FileTransferError: Error, LocalizedError {
     case cannotRead(String)
@@ -56,14 +57,18 @@ public enum TransferPayload {
 
 public func defaultTransferDirectory() -> URL {
     let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        ?? FileManager.default.homeDirectoryForCurrentUser
+        ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads", isDirectory: true)
     let dir = downloads.appendingPathComponent("HGD远程接收", isDirectory: true)
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
     return dir
 }
 
 /// Writes incoming files into `~/Downloads/HGD远程接收/`.
 public final class FileReceiver {
+    public static let maxFileBytes: UInt64 = 8 * 1024 * 1024 * 1024
+    public static let maxConcurrentFiles = 8
+
     public var onProgress: ((TransferProgress) -> Void)?
     public var onCompleted: ((String, URL) -> Void)?
     public var onFailed: ((String) -> Void)?
@@ -90,11 +95,27 @@ public final class FileReceiver {
     public func begin(id: UInt32, name: String, size: UInt64) {
         queue.async { [weak self] in
             guard let self else { return }
+            guard size <= Self.maxFileBytes else {
+                self.onFailed?("文件超过 8 GB 上限：\(Self.sanitize(name))")
+                return
+            }
+            guard self.incoming.count < Self.maxConcurrentFiles else {
+                self.onFailed?("同时接收的文件过多，请稍后重试")
+                return
+            }
             if self.incoming[id] != nil { self.removeFile(id) }
             let safeName = Self.sanitize(name)
-            let url = Self.uniqueURL(in: self.destination, name: safeName)
-            guard FileManager.default.createFile(atPath: url.path, contents: nil),
-                  let handle = try? FileHandle(forWritingTo: url) else {
+            var handle: FileHandle?
+            var url: URL?
+            for _ in 0..<64 {
+                let candidate = Self.uniqueURL(in: self.destination, name: safeName)
+                if let opened = Self.createExclusive(at: candidate) {
+                    handle = opened
+                    url = candidate
+                    break
+                }
+            }
+            guard let handle, let url else {
                 self.onFailed?("无法创建文件：\(safeName)")
                 self.onProgress?(TransferProgress(
                     id: id, fileName: safeName, fraction: 0, bytesPerSecond: 0,
@@ -113,15 +134,14 @@ public final class FileReceiver {
     public func chunk(id: UInt32, data: Data) {
         queue.async { [weak self] in
             guard let self, var file = self.incoming[id] else { return }
+            guard file.received + UInt64(data.count) <= file.total else {
+                self.failIncoming(id: id, reason: "文件超出声明大小，已中止")
+                return
+            }
             do {
                 try file.handle.write(contentsOf: data)
             } catch {
-                self.onFailed?("写入文件失败：\(error.localizedDescription)")
-                self.onProgress?(TransferProgress(
-                    id: id, fileName: file.name, fraction: 0, bytesPerSecond: 0,
-                    direction: .receiving, finished: false, failed: true
-                ))
-                self.removeFile(id)
+                self.failIncoming(id: id, reason: "写入文件失败：\(error.localizedDescription)")
                 return
             }
             file.received += UInt64(data.count)
@@ -133,8 +153,14 @@ public final class FileReceiver {
     public func end(id: UInt32) {
         queue.async { [weak self] in
             guard let self, let file = self.incoming[id] else { return }
+            guard file.received == file.total else {
+                self.failIncoming(id: id, reason: "文件不完整（\(file.received)/\(file.total) 字节），已删除")
+                return
+            }
             try? file.handle.close()
             self.incoming.removeValue(forKey: id)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.url.path)
+            Self.quarantine(file.url)
             self.emitProgress(id: id, file: file, force: true, finished: true)
             self.onCompleted?(file.name, file.url)
         }
@@ -171,6 +197,17 @@ public final class FileReceiver {
         }
     }
 
+    private func failIncoming(id: UInt32, reason: String) {
+        guard let file = incoming.removeValue(forKey: id) else { return }
+        try? file.handle.close()
+        try? FileManager.default.removeItem(at: file.url)
+        onFailed?(reason)
+        onProgress?(TransferProgress(
+            id: id, fileName: file.name, fraction: 0, bytesPerSecond: 0,
+            direction: .receiving, finished: false, failed: true
+        ))
+    }
+
     private func emitProgress(id: UInt32, file: Incoming? = nil, force: Bool, finished: Bool = false) {
         guard var info = file ?? incoming[id] else { return }
         let now = Date()
@@ -193,7 +230,37 @@ public final class FileReceiver {
         base = base.replacingOccurrences(of: "/", with: "_")
         base = base.replacingOccurrences(of: ":", with: "_")
         if base.isEmpty || base == "." || base == ".." { base = "未命名文件" }
-        return String(base.prefix(240))
+        // File-name limits are in UTF-8 bytes, not Characters. A 240-char CJK
+        // name would exceed 255 bytes and fail to create.
+        var result = ""
+        var bytes = 0
+        for character in base {
+            let piece = String(character)
+            let count = piece.utf8.count
+            guard bytes + count <= 240 else { break }
+            result.append(character)
+            bytes += count
+        }
+        return result.isEmpty ? "未命名文件" : result
+    }
+
+    private static func createExclusive(at url: URL) -> FileHandle? {
+        let descriptor = url.path.withCString {
+            open($0, O_CREAT | O_EXCL | O_WRONLY, mode_t(S_IRUSR | S_IWUSR))
+        }
+        guard descriptor >= 0 else { return nil }
+        return FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+    }
+
+    /// Marks received files as quarantined so Gatekeeper warns before opening a
+    /// file that arrived over the network.
+    private static func quarantine(_ url: URL) {
+        let value = "0081;00000000;HGD Link;"
+        _ = value.withCString { valuePointer in
+            url.path.withCString { pathPointer in
+                setxattr(pathPointer, "com.apple.quarantine", valuePointer, strlen(valuePointer), 0, 0)
+            }
+        }
     }
 
     private static func uniqueURL(in directory: URL, name: String) -> URL {
@@ -259,6 +326,10 @@ public final class FileSender {
                 return
             }
             let total = sizeNumber.uint64Value
+            guard total <= FileReceiver.maxFileBytes else {
+                self.onFailed?("文件超过 8 GB 上限：\(name)")
+                return
+            }
             guard let handle = try? FileHandle(forReadingFrom: url) else {
                 self.onFailed?("无法读取文件：\(name)")
                 self.onProgress?(TransferProgress(
@@ -311,7 +382,18 @@ public final class FileSender {
                     ))
                     return
                 }
-                if data.isEmpty { break }
+                if data.isEmpty {
+                    if sent < total {
+                        self.onFailed?("源文件在发送过程中变短，传输已中止")
+                        self.onProgress?(TransferProgress(
+                            id: id, fileName: name,
+                            fraction: total > 0 ? Double(sent) / Double(total) : 0,
+                            bytesPerSecond: 0, direction: .sending, finished: false, failed: true
+                        ))
+                        return
+                    }
+                    break
+                }
                 channel.send(MessageChannel.frame(.fileChunk, TransferPayload.chunk(id: id, data: data)))
                 sent += UInt64(data.count)
 

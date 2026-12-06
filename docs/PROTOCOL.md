@@ -30,10 +30,10 @@ All multi-byte integers in payloads are big-endian.
 
 | Type | Value | Direction | Payload |
 | --- | --- | --- | --- |
-| hello | 0x01 | client → host | version/name |
-| authChallenge | 0x02 | host → client | salt blob, host name |
+| hello | 0x01 | client → host | u16 version, string name, u16 videoPort, u16 audioPort |
+| authChallenge | 0x02 | host → client | blob salt, string host name, u16 version |
 | authResponse | 0x03 | client → host | 32-byte HMAC-SHA256(password, salt) |
-| authResult | 0x04 | host → client | ok, token, name, audio/clipboard flags, display list |
+| authResult | 0x04 | host → client | ok, legacy token, name, audio/clipboard flags, display list, v2 tokens + host proof |
 | ping | 0x05 | client → host | timestamp |
 | pong | 0x06 | host → client | timestamp |
 | input | 0x10 | client → host | `RemoteInputEvent` |
@@ -55,23 +55,46 @@ All multi-byte integers in payloads are big-endian.
 | notice | 0x51 | both | UTF-8 string |
 | kicked | 0x52 | host → client | reason |
 
-## Authentication
+## Authentication (v2)
 
-1. Host sends `authChallenge` with a random salt and host name.
-2. Client computes `HMAC-SHA256(key: password.utf8, message: salt)` and sends
-   the 32 raw bytes as `authResponse`.
-3. Host compares in constant time, rate-limits failures, and enforces a
+Wire order:
+
+1. Client connects to 17999 and immediately sends `hello`:
+   `u16 version = 2`, UTF-8 `string name`, `u16 videoPort`, `u16 audioPort`.
+2. Host sends `authChallenge`:
+   `blob salt` (32 random bytes), `string hostName`, `u16 version` (echo 1 or 2).
+3. Client sends `authResponse`: exactly 32 raw bytes,
+   `HMAC-SHA256(key: password.utf8, message: salt)`.
+4. Host compares in constant time, rate-limits failures, and enforces a
    10-second auth timeout.
-4. On success, host sends `authResult` with:
-   - `u64` UDP/file token
-   - host name
-   - audio enabled flag
-   - clipboard enabled flag
-   - display list
-5. Video/audio UDP packets carry the token; file TCP authenticates with
-   `fileHello(token)` and host `fileReady`.
+5. On success, host sends `authResult`:
+   - `u8 ok = 1`
+   - `u64` legacy session token
+   - `string` host name
+   - `u8` audio enabled
+   - `u8` clipboard enabled
+   - `blob` display list
+   - v2 only: `u64 videoToken`, `u64 audioToken`, `u64 fileToken`
+   - v2 only: `blob` host proof (32 bytes)
+   On failure: `u8 ok = 0`, `string` reason.
+6. Video/audio UDP packets carry their own token. File TCP sends
+   `fileHello(fileToken)` and waits for `fileReady`.
 
-The connection code is a 6-digit persistent password. The protocol is **not
+Host proof is:
+
+```
+HMAC-SHA256(password.utf8,
+  salt || BE64(legacyToken) || BE64(videoToken) || BE64(audioToken) ||
+  BE64(fileToken) || "HGD-HOST-PROOF-v2")
+```
+
+The client must reject an `authResult` that arrives before a challenge, and must
+reject a v1 challenge after sending a v2 hello. This prevents a rogue host from
+skipping the proof. The host still accepts v1 clients (single legacy token, no
+host proof) for compatibility; a v2 client never silently downgrades.
+
+The connection code is a **125-bit, 29-character grouped code** for new installs.
+Legacy 6-digit codes are rotated when v1.2.0 first starts. The protocol is **not
 encrypted**; use only on trusted networks/VPN.
 
 ## Input events
@@ -128,23 +151,29 @@ u16 chunkCount
 u64 token
 ```
 
-Payload is 48 kHz stereo 32-bit float PCM (interleaved), chunked at 1400 B.
-The client prebuffers 3 packets, caps the queue at 200 ms, and drops rather
-than growing latency.
+Payload is 48 kHz stereo float32 little-endian, **planar**: all left-channel
+samples first, then all right-channel samples. Payload length is
+`frames * 2 * 4`; a chunk may split mid-sample. The client prebuffers 3 packets,
+caps the queue at 200 ms, and drops rather than growing latency.
 
 ## File / clipboard channel
 
 The client opens a second TCP connection to 18001 after control auth:
 
-1. Client sends `fileHello` with the token.
+1. Client sends `fileHello` with the v2 `fileToken` (legacy token for v1).
 2. Host validates and replies `fileReady`.
 3. File transfers use `fileBegin` (id, sanitized name, size),
    `fileChunk` (128 KiB), `fileEnd`, `fileCancel`.
 4. Clipboard text/PNG is sent as `clipboard` frames on this same TCP, so large
    images cannot block input on the control connection.
 
-The file channel has backpressure (`pendingBytes`), retries the first message,
-and cancels/cleans partial files on disconnect.
+The receiver enforces an 8 GB/file cap, at most 8 concurrent incoming files, and
+`received == declared size`. Files are created with `O_EXCL` (no symlink
+follow), permission 0600, and a `com.apple.quarantine` xattr. There is no
+SHA-256 field on the wire yet; a truncated/overlong transfer is rejected. The
+file channel has backpressure (`pendingBytes`), retries the first message, and
+cancels/cleans partial files on disconnect. The host can reject all file
+receives with its `allowIncomingFiles` setting.
 
 ## Video format
 
@@ -161,7 +190,11 @@ active display. Input injection uses the selected display's bounds.
 
 ## Compatibility
 
-- Version byte in UDP headers; reject mismatches.
+- TCP `hello`/`authChallenge` carry a version; v2 requires host proof and
+  per-channel tokens. v2 clients reject v1 hosts instead of silently
+  downgrading; v2 hosts still accept v1 clients with one legacy token.
+- UDP headers carry version 1; reject mismatches.
 - Unknown TCP message types are ignored.
 - Tokens are per-session; re-auth on reconnect.
-- This document describes v1.0.0; update it with protocol changes.
+- `kicked` is an empty payload; the notice arrives separately.
+- This document describes protocol v2 (HGD Link 1.2.0).

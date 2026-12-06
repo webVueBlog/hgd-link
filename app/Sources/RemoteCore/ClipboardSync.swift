@@ -31,7 +31,8 @@ public final class ClipboardSync {
     }
 
     public func start() {
-        onMain {
+        onMain { [weak self] in
+            guard let self else { return }
             self.stopLocked()
             self.lastChangeCount = self.pasteboard.changeCount
             let timer = Timer(timeInterval: 0.35, repeats: true) { [weak self] _ in
@@ -54,8 +55,13 @@ public final class ClipboardSync {
     }
 
     private func poll() {
-        guard isEnabled else { return }
         let count = pasteboard.changeCount
+        guard isEnabled else {
+            // Do not leak content copied while sync was off. Advancing the
+            // baseline here means enabling sync only sends *future* changes.
+            lastChangeCount = count
+            return
+        }
         guard count != lastChangeCount else { return }
         lastChangeCount = count
         guard !isSensitivePasteboard() else { return }

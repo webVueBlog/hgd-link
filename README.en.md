@@ -9,12 +9,12 @@
 macOS build available · Windows host + client parity is planned, not built · MIT
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#quick-start)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#quick-start-macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
-[Download for macOS](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip) · [Acceptance page](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows plan](docs/WINDOWS.md) · [Contributing](CONTRIBUTING.md) · [中文 README](README.md)
+[Download for macOS](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.0.zip) · [Acceptance page](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows plan](docs/WINDOWS.md) · [Contributing](CONTRIBUTING.md) · [中文 README](README.md)
 
 </div>
 
@@ -35,17 +35,20 @@ The goal is not “it connects”; it is a free LAN remote desktop with a real
 4.7 MP/60 path, an optional 120 fps path, and input that feels local.
 
 > **Status: alpha, trusted LAN/VPN only.** The transport is authenticated but
-> **not encrypted**. The v1.1.0 pairing code is 6 digits and can be
-> offline-cracked from an observed handshake. There is no host authentication,
-> one session token is reused for media/file, and received files are accepted
-> automatically. Read [SECURITY.md](SECURITY.md) before enabling unattended
-> access. Do not expose the ports to the public internet.
+> **not encrypted**. v1.2.0 uses a 125-bit grouped pairing code and a v2 host
+> proof; the new client rejects a silent v1 downgrade. Video, audio, and file
+> channels use separate tokens, the host code is stored in the login Keychain,
+> and received files are capped, size-checked, and quarantined. There is still
+> no transport encryption, no host approval/trusted-device flow, and takeover
+> of an active session is not host-confirmed. Read [SECURITY.md](SECURITY.md)
+> before enabling unattended access. Do not expose the ports to the public
+> internet.
 
-## Features (v1.1.0)
+## Features (v1.2.0)
 
-- **HD / high frame rate**: native-resolution capture; Smooth / Balanced / HD /
-  Extreme presets (up to a 4K preset); 30 / 60 / 120 fps; HEVC preferred, H.264
-  fallback.
+- **HD / high frame rate**: native-resolution at the Extreme preset, 2560px at
+  the default HD preset; Smooth / Balanced / HD / Extreme (up to a 4K preset);
+  30 / 60 / 120 fps; HEVC preferred, H.264 fallback.
 - **Low-latency transport**: video over its own UDP socket; control, file,
   clipboard, and audio use independent channels.
 - **Mouse and keyboard**: absolute and relative modes; click, double-click,
@@ -98,9 +101,10 @@ enough encoder throughput; the reference M1 Pro internal display is 60 Hz.
 
 ## Acceptance status
 
-The site has a 25-row acceptance table: **18 pass / 4 partial / 3 blocked**.
+The site has a 25-row acceptance table: **17 pass / 5 partial / 3 blocked**.
 Every pass has self-test or real-machine evidence; blocked items are real
-hardware/OS blockers, not hidden:
+hardware/OS blockers, not hidden. Dual-display and Secure Input cases are
+reported as **SKIP**, not pass, when the environment cannot exercise them.
 
 - **Double-click launch TCC**: macOS identifies an app by signature/CDHash; the
   ad-hoc build requires one manual `–` / `+` registration in Screen Recording
@@ -125,18 +129,22 @@ swift build -c release
 
 First install:
 
-1. System Settings → Privacy & Security → **Screen & System Audio Recording** →
+1. This build is ad-hoc signed. On first open use **System Settings → Privacy &
+   Security → Open Anyway** (macOS 15+ removed the Finder right-click bypass).
+2. System Settings → Privacy & Security → **Screen & System Audio Recording** →
    `+` add `/Applications/HGD远程.app`.
-2. System Settings → Privacy & Security → **Accessibility** → `+` add the same app.
-3. In the app, click **Restart App** on the permission card, then start the host.
-4. On the client, enter the host address, port `17999`, and the connection code.
+3. System Settings → Privacy & Security → **Accessibility** → `+` add the same app.
+4. In the app, click **Restart App** on the permission card, then start the host.
+5. On the client, enter the host address, port `17999`, and the 29-character
+   high-entropy code. Upgrading to v1.2.0 rotates a legacy 6-digit code, so a
+   saved device must be updated once.
 
 The current build is ad-hoc signed. Every rebuild/install changes the CDHash, so
 TCC must be registered again. A stable Developer ID + notarization is a roadmap
 item. See [docs/BUILD.md](docs/BUILD.md).
 
 Headless end-to-end self-test (needs Screen Recording + Accessibility for the
-terminal/app):
+terminal/app; 21 unit tests run first):
 
 ```bash
 cd app
@@ -144,6 +152,9 @@ swift test
 HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --encoder-bench
 ```
+
+A single-display run reports display switching as **SKIP**, and Secure Input
+reports keyboard injection as **SKIP**; neither is counted as a pass.
 
 ## Architecture
 
@@ -170,17 +181,27 @@ UI (SwiftUI/AppKit)
 
 **Known debt**: `HostService`/`ClientService` are large; pointer mapping is
 duplicated; video reassembly allocates `[Data?]` per frame; no FEC/retransmission
-or adaptive bitrate; UDP/control are not encrypted; there is no CI gate yet.
+or adaptive bitrate; UDP/control are not encrypted; capture callbacks cross
+queues; no CI gate yet.
 
 ## Security
 
-- Authentication: HMAC-SHA256 challenge-response; UDP video/audio carry random
-  session tokens.
+- Authentication: 125-bit grouped pairing code, HMAC-SHA256 challenge-response,
+  and a v2 host proof. The client rejects a v1 downgrade.
+- Channel isolation: video, audio, and file use separate session tokens; the
+  file channel no longer accepts a token sniffed from a video datagram.
+- Host code is stored in the login Keychain (when-unlocked-this-device-only),
+  not UserDefaults. Legacy 6-digit codes are rotated on upgrade.
+- Incoming files: host toggle, 8 GB/file and 8-concurrent caps, declared-size
+  enforcement, exclusive-create `O_EXCL`, quarantine xattr, and partial-file
+  cleanup. There is no per-file consent prompt or SHA-256 transport field yet.
+- Secure Input makes keyboard injection fail closed (release keys, notify the
+  client) instead of relying on undocumented OS behavior.
 - **No transport encryption.** Use a trusted LAN or a VPN (WireGuard/Tailscale/
-  SSH tunnel). Never port-forward `17999`/`17998` to the internet.
-- The 6-digit code, token reuse, missing host authentication, silent takeover,
-  automatic file acceptance, and pre-auth resource caps are **known critical
-  gaps** tracked in [SECURITY.md](SECURITY.md) and issue
+  SSH tunnel). Never port-forward `17999`/`18000`/`18001`/`18002` to the internet.
+- Remaining critical gaps: no encrypted transport, no host approval/trusted
+  device list, silent takeover of an active session, and no per-file consent.
+  Tracked in [SECURITY.md](SECURITY.md) and issue
   [#8](https://github.com/webVueBlog/hgd-link/issues/8).
 - Files and clipboard can carry sensitive data; only connect to hosts you trust.
 - Report vulnerabilities privately via GitHub Security Advisories.

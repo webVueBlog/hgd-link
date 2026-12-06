@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HGD Link · 免费高清远控</title>
-  <meta name="description" content="HGD Link（HGD 高清远控）：免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路、键鼠/文件/剪贴板/声音。macOS 版可下载，Windows 版构建中。">
+  <meta name="description" content="HGD Link（HGD 高清远控）：免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 编码链路、键鼠/文件/剪贴板/声音。macOS 版可下载，Windows 版未构建。">
   <link rel="icon" href="assets/app-icon-64.png">
   <link rel="apple-touch-icon" href="assets/app-icon-256.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="canonical" href="https://webvueblog.github.io/hgd-link/">
   <meta property="og:title" content="HGD Link · 免费高清远控">
-  <meta property="og:description" content="免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路的开源远程桌面。macOS 已可下载，Windows 主机+客户端完整对等移植中。">
+  <meta property="og:description" content="免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 编码链路的开源远程桌面。macOS 已可下载，Windows 主机+客户端完整对等移植待构建。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://webvueblog.github.io/hgd-link/">
   <meta property="og:image" content="https://webvueblog.github.io/hgd-link/assets/social-card.png">
@@ -42,7 +42,7 @@
       <div class="hero-copy reveal">
         <div class="eyebrow"><span class="dot"></span> FREE · LOCAL-FIRST · 4.7MP/60</div>
         <h1>把另一台电脑，<br><span class="grad">拉到眼前。</span></h1>
-        <p class="lead">免费、局域网直连、硬件编解码。4.7MP/60 实测（最高 4K 预设）、120fps 链路、鼠标键盘、文件、剪贴板、系统声音，一套 App 同时做主机和控制端。macOS 已可下载，Windows 版构建中。</p>
+        <p class="lead">免费、局域网直连、硬件编解码。4.7MP/60 实测（最高 4K 预设）、120fps 编码链路、鼠标键盘、文件、剪贴板、系统声音，一套 App 同时做主机和控制端。macOS 已可下载，Windows 版未构建（招募贡献者）。</p>
         <div class="hero-actions">
           <a class="btn" href="#download">下载 macOS 版 <span class="arrow">↓</span></a>
           <a class="btn btn-ghost" href="#acceptance">查看逐项验收</a>
@@ -52,15 +52,15 @@
           <span class="sep"></span>
           <span>1.7 MB · 免费</span>
           <span class="sep"></span>
-          <span>Windows 版构建中</span>
+          <span>Windows 版待构建</span>
         </div>
       </div>
       <div class="hero-visual reveal">
         <div class="halo"></div>
         <img class="hero-icon" src="assets/app-icon-512.png" alt="HGD Link 图标">
-        <div class="float-card fc-1"><b>4K / 60</b><span>硬件 HEVC</span></div>
+        <div class="float-card fc-1"><b>4.7MP / 60</b><span>硬件 HEVC</span></div>
         <div class="float-card fc-2"><b>&lt; 1 ms</b><span>回环 RTT</span></div>
-        <div class="float-card fc-3"><b>0 丢帧</b><span>4K60 实测</span></div>
+        <div class="float-card fc-3"><b>0 丢帧</b><span>2704×1756 实测</span></div>
       </div>
     </section>
 
@@ -127,8 +127,8 @@
         <p>以下为本机 Apple M1 Pro / 16 GB / macOS 26.6 的实测结果；局域网环境因路由器和 Wi-Fi 而异。</p>
       </div>
       <div class="stats reveal">
-        <div class="stat"><b>49–57</b><span>4K60 解码 fps</span></div>
-        <div class="stat"><b>0</b><span>4K60 丢帧</span></div>
+        <div class="stat"><b>49–57</b><span>4.7MP60 解码 fps</span></div>
+        <div class="stat"><b>0</b><span>4.7MP60 丢帧</span></div>
         <div class="stat"><b>0.2–0.9</b><span>回环 RTT / ms</span></div>
         <div class="stat"><b>128</b><span>1080p120 编码 fps</span></div>
       </div>
@@ -145,11 +145,6 @@
             <tr><td>音频</td><td><span class="ok">48 kHz · 50 包/秒</span></td><td>立体声 PCM，实测 48000 帧/秒渲染</td></tr>
             <tr><td>CPU / 内存</td><td><span class="ok">约 8–10% · 50 MB</span></td><td>1080p60 自测进程平均值；4K 更高</td></tr>
             <tr><td>120 fps 端到端</td><td><span class="warn">受显示器/硬件限制</span></td><td>本机显示器 60 Hz；4.7 MP 编码约 76 fps</td></tr>
-            <tr><td>21</td><td>保存设备 / 地址簿</td><td><span class="pill warn">⚠️ 部分</span></td><td>UI + Keychain 已实现；双机实机待验收</td></tr>
-            <tr><td>22</td><td>无人值守 / 登录自启</td><td><span class="pill warn">⚠️ 部分</span></td><td>login item + 自动托管已实现；需真实登录/TCC 验收</td></tr>
-            <tr><td>23</td><td>断线持续重连</td><td><span class="pill ok">✅ 通过</span></td><td>1/2/4/8s 退避持续重试；可手动断开</td></tr>
-            <tr><td>24</td><td>.local 主机名</td><td><span class="pill ok">✅ 通过</span></td><td>主机面板显示/复制；DHCP 换 IP 可用</td></tr>
-            <tr><td>25</td><td>剪贴板隐私</td><td><span class="pill ok">✅ 通过</span></td><td>跳过 Concealed/Transient；客户端可关闭同步</td></tr>
           </tbody>
         </table>
       </div>
@@ -183,7 +178,7 @@
             <tr><td>09</td><td>本机自控</td><td><span class="pill ok">✅ 通过</span></td><td>安装版实测：窗口隐藏、标记注入、⌃⌘Q 恢复</td></tr>
             <tr><td>10</td><td>双向文件 / 取消 / 重连</td><td><span class="pill ok">✅ 通过</span></td><td>端到端自测；128 KB 分块 + 背压</td></tr>
             <tr><td>11</td><td>剪贴板文本 + 图片</td><td><span class="pill ok">✅ 通过</span></td><td>12 MB；已迁到独立 file 通道，不堵输入</td></tr>
-            <tr><td>12</td><td>多显示器切换</td><td><span class="pill ok">✅ 通过</span></td><td>自测通过；单物理屏环境，未双屏实测</td></tr>
+            <tr><td>12</td><td>多显示器切换</td><td><span class="pill warn">⚠️ 部分</span></td><td>单物理屏；自测明确 SKIP，不冒充通过；需双屏实测</td></tr>
             <tr><td>13</td><td>认证 / 限速 / 接管 / 重连</td><td><span class="pill ok">✅ 通过</span></td><td>HMAC 挑战响应；8 次错误限速；新设备接管</td></tr>
             <tr><td>14</td><td>权限弹窗修复</td><td><span class="pill ok">✅ 通过</span></td><td>启动不再自动弹；2 秒轮询 + 路径 + 重启按钮</td></tr>
             <tr><td>15</td><td>当前运行实例权限</td><td><span class="pill ok">✅ 通过</span></td><td>屏幕录制 + 辅助功能权限卡均为绿色</td></tr>
@@ -192,6 +187,11 @@
             <tr><td>18</td><td>两台 Mac 实机远控</td><td><span class="pill bad">❌ 阻塞</span></td><td>本机只有一台 Mac；自测已覆盖网络/输入，物理双机未测</td></tr>
             <tr><td>19</td><td>Windows 版</td><td><span class="pill bad">❌ 阻塞</span></td><td>当前 macOS 无 Windows VM/工具链；需 Windows 10/11 实测环境</td></tr>
             <tr><td>20</td><td>全量架构重构</td><td><span class="pill warn">⚠️ 部分</span></td><td>核心模块化；HostService/ClientService 仍偏大，定向优化已完成</td></tr>
+            <tr><td>21</td><td>保存设备 / 地址簿</td><td><span class="pill warn">⚠️ 部分</span></td><td>UI + Keychain 已实现；双机实机待验收</td></tr>
+            <tr><td>22</td><td>无人值守 / 登录自启</td><td><span class="pill warn">⚠️ 部分</span></td><td>login item + 自动托管已实现；需真实登录/TCC 验收</td></tr>
+            <tr><td>23</td><td>断线持续重连</td><td><span class="pill ok">✅ 通过</span></td><td>1/2/4/8s 退避；开关可中止；自测一轮重连</td></tr>
+            <tr><td>24</td><td>.local 主机名</td><td><span class="pill ok">✅ 通过</span></td><td>主机面板显示/复制；DHCP 换 IP 可用</td></tr>
+            <tr><td>25</td><td>剪贴板隐私</td><td><span class="pill ok">✅ 通过</span></td><td>跳过 Concealed/Transient；关闭期间内容不补发</td></tr>
           </tbody>
         </table>
       </div>
@@ -226,11 +226,11 @@
         <article class="card reveal">
           <h3>当前问题（不隐藏）</h3>
           <ul class="issues">
-            <li><b>单体服务：</b>HostService 1217 行 / ClientService 1036 行，建议拆 Session / Video / Audio / File / Input。</li>
+            <li><b>单体服务：</b>HostService 1369 行 / ClientService 1187 行，建议拆 Session / Video / Audio / File / Input。</li>
             <li><b>输入重复：</b>InputCaptureView 与 SelfControl 的指针节流/映射仍有重复；flags 已抽公共。</li>
             <li><b>视频重组：</b>每帧分配 <code>[Data?]</code> 并复制一次，可做缓冲池。</li>
             <li><b>网络韧性：</b>UDP 无 FEC/重传，丢包靠 IDR；缺自适应码率。</li>
-            <li><b>测试/安全：</b>13 项单元测试只覆盖协议层，CI 尚未启用；UDP/control 未加密，仅 HMAC + token，限可信局域网。</li>
+            <li><b>测试/安全：</b>21 项单元测试覆盖协议/文件/剪贴板；CI 尚未启用；UDP/control 未加密，仅 HMAC + v2 主机证明 + 分通道 token，限可信局域网。</li>
             <li><b>签名：</b>ad-hoc，重装会重置 TCC；长期需 Developer ID 或稳定自签名证书。</li>
           </ul>
         </article>
@@ -240,7 +240,7 @@
     <section id="windows" class="section wrap">
       <div class="section-head reveal">
         <div class="kicker">WINDOWS</div>
-        <h2>Windows 版：构建中，不放假下载。</h2>
+        <h2>Windows 版：待构建，不放假下载。</h2>
         <p>目标：<b>Windows 主机 + 客户端完整对等</b>（按当前选择）。它不是给 Swift 工程换个编译目标就行：Windows 的采集、编码、声音、输入注入是完全不同的一套 API，而且必须在一台 Windows 10/11 上实测。</p>
       </div>
       <div class="grid grid-2">
@@ -287,13 +287,14 @@
             <span class="pill ok">✅ 可用</span>
           </div>
           <ul class="dl-list">
-            <li>版本 1.1.0 · 1.7 MB · 免费</li>
+            <li>版本 1.2.0 · 3.5 MB · 免费 · 21 项单元测试</li>
             <li>主机 + 控制端同一个 App</li>
-            <li>4.7MP/60 实测、120fps 链路、键鼠/文件/剪贴板/声音</li>
-            <li>ad-hoc 签名：首次打开请右键 → 打开；权限需在系统设置登记</li>
+            <li>4.7MP/60 实测、120fps 编码链路、键鼠/文件/剪贴板/声音</li>
+            <li>ad-hoc 签名：首次打开请在系统设置 → 隐私与安全性 → 仍要打开；权限需在系统设置登记</li>
           </ul>
-          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.1.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
-          <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包功能与验收页一致。</p>
+          <a class="btn btn-wide" href="downloads/HGD-Link-macOS-1.2.0.zip" download>下载 macOS 版 <span class="arrow">↓</span></a>
+          <p class="fine"><a class="text-link" href="downloads/SHA256SUMS">SHA-256 校验文件</a> · 760177c0…73252</p>
+          <p class="fine">安装包内应用名仍为「HGD远程」；新品牌/新图标将在下一次统一构建（与 Windows 版）应用。当前安装包为 1.2.0，验收状态以本页为准。</p>
           <p class="fine"><a class="text-link" href="https://github.com/webVueBlog/hgd-link/releases/latest">GitHub Release / 源码 →</a></p>
         </article>
         <article class="card download-card disabled reveal">
@@ -309,7 +310,7 @@
             <li>目标：主机 + 客户端完整对等</li>
             <li>完成后同样免费、高清、无功能墙</li>
           </ul>
-          <button class="btn btn-wide" disabled>Windows 版构建中</button>
+          <button class="btn btn-wide" disabled>Windows 版待构建</button>
           <p class="fine">不提供假下载、空壳安装包或“看起来能装”的占位文件。</p>
           <a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/WINDOWS.md">查看 Windows 完整对等移植计划 →</a>
         </article>
@@ -318,13 +319,13 @@
         <h3>macOS 安装与权限</h3>
         <ol>
           <li>解压 zip，把 <code>HGD远程.app</code> 拖到「应用程序」。</li>
-          <li>右键 → 打开（ad-hoc 签名，首次会被 Gatekeeper 拦截）。</li>
+          <li>系统设置 → 隐私与安全性 → 仍要打开（macOS 15+ 已移除右键“打开”绕过 Gatekeeper）。</li>
           <li>系统设置 → 隐私与安全性 → 录屏与系统录音：用 <b>+</b> 添加当前 App；辅助功能同样用 <b>+</b> 添加。</li>
           <li>回到 App 权限卡点「重启 App」，再启动主机。</li>
         </ol>
         <p class="fine">如果系统设置里已有旧的 HGD远程 开关但仍显示未授权：先 <b>–</b> 删除旧条目，再 <b>+</b> 添加当前 App。TCC 按签名识别，旧开关不会自动套到新构建。</p>
         <div class="callout" style="margin-top:14px">
-          <b>安全边界：</b>仅用于可信局域网。连接未加密；6 位连接码不抗离线爆破；对端发来的文件会自动落入接收目录。公网/远程访问请使用 VPN/Tailscale，不要端口映射到公网。密码管理器标记的剪贴板内容默认不同步。
+          <b>安全边界（v1.2.0）：</b>仅用于可信局域网/VPN，传输仍未加密。连接码已升级为 125-bit 高熵格式（旧 6 位码在升级时轮换）；客户端会校验主机身份证明，媒体/文件使用分离 token；主机码存入登录钥匙串。主机可关闭文件接收；文件有 8 GB/并发上限，接收后标记隔离。仍未实现传输加密、主机批准/可信设备与主动接管确认，公网暴露仍不安全。
         </div>
       </div>
     </section>
@@ -340,7 +341,7 @@
         <div>
           <h3>HGD Link <span>HGD 高清远控</span></h3>
           <p>新品牌已经用于本页与后续 Windows/macOS 统一构建。应用内改名/换图标需要重新编译并重新签名，会再次重置 TCC；因此没有在本次安装包上单独改，避免再来一次授权折腾。</p>
-          <p class="fine">如果你确认要现在就把安装版改名/换图标，我可以做，但需要再走一次系统设置授权。</p>
+          <p class="fine">应用内改名/换图标将在统一构建中完成；当前安装包仍名为「HGD远程」，避免再次重置 TCC。</p>
         </div>
       </div>
     </section>
@@ -375,7 +376,7 @@
 
   <footer class="site-footer wrap">
     <div class="brand small"><img src="assets/app-icon-64.png" alt=""><span>HGD Link<small>HGD 高清远控</small></span></div>
-    <p>免费 · 局域网直连 · 高清高帧率。Windows 版构建中。</p>
+    <p>免费 · 局域网直连 · 高清高帧率。Windows 版待构建，招募贡献者。</p>
     <div class="footer-links">
       <a href="https://github.com/webVueBlog/hgd-link" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/webVueBlog/hgd-link/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">架构</a>

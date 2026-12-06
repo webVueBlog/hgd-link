@@ -168,3 +168,9 @@ public enum Permissions {
         }
     }
 }
+
+// ScreenCaptureKit delivers callbacks on its own serial queues; `CaptureEngine`
+// only mutates its stream/state from those callbacks and the serial start/stop
+// path. Checked conformance is not expressible because the framework types are
+// not Sendable; this is an explicit, documented exception.
+extension CaptureEngine: @unchecked Sendable {}

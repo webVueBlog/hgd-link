@@ -274,6 +274,7 @@ struct FormField: View {
     let placeholder: String
     @Binding var text: String
     var width: CGFloat?
+    var secure: Bool = false
     var onSubmit: (() -> Void)?
 
     var body: some View {
@@ -281,7 +282,13 @@ struct FormField: View {
             Text(label)
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(.secondary)
-            TextField(placeholder, text: $text)
+            Group {
+                if secure {
+                    SecureField(placeholder, text: $text)
+                } else {
+                    TextField(placeholder, text: $text)
+                }
+            }
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .padding(.horizontal, 10)

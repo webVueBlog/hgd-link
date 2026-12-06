@@ -4,17 +4,17 @@
 
 # HGD Link
 
-**免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 链路的开源远程桌面。**
+**免费、局域网直连、4.7MP/60 实测（最高 4K 预设）与 120fps 编码链路的开源远程桌面。**
 
-macOS 版已可下载 · Windows 版完整对等移植进行中 · MIT License
+macOS 版已可下载（v1.2.0）· Windows 版未构建，招募贡献者 · MIT License
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#快速开始)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#快速开始macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)
 [![Website](https://img.shields.io/badge/website-live-2de1c2.svg)](https://webvueblog.github.io/hgd-link/)
 [![GitHub release](https://img.shields.io/github/v/release/webVueBlog/hgd-link?color=8a5cff)](https://github.com/webVueBlog/hgd-link/releases)
 
-[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.1.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions) · [English](README.en.md)
+[下载 macOS 版](https://webvueblog.github.io/hgd-link/downloads/HGD-Link-macOS-1.2.0.zip) · [验收主页](https://webvueblog.github.io/hgd-link/#acceptance) · [Windows 移植计划](docs/WINDOWS.md) · [参与贡献](CONTRIBUTING.md) · [Discussions](https://github.com/webVueBlog/hgd-link/discussions) · [English](README.en.md)
 
 </div>
 
@@ -30,18 +30,19 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
         → AVSampleBufferDisplayLayer 渲染
 ```
 
-目标不是做一个“能连上”的远控，而是做一个 **免费、4.7MP/60 实测、可玩 120fps、输入跟手** 的局域网远控。macOS 版已经能日常使用；Windows 版按 **主机 + 客户端完整对等** 推进，接受社区贡献。
+目标不是做一个“能连上”的远控，而是做一个 **免费、4.7MP/60 实测、120fps 编码链路、输入跟手** 的局域网远控。macOS 版已经能日常使用；Windows 版按 **主机 + 客户端完整对等** 计划推进，目前未构建，接受社区贡献。
 
 ## 已实现
 
-- **高清高帧率**：原生分辨率采集；画质 流畅 / 均衡 / 高清 / 极致（最高 4K）；帧率 30 / 60 / 120；自动优先 HEVC，可强制 H.264
+- **高清高帧率**：极致预设原生分辨率 / 默认高清 2560px 采集；画质 流畅 / 均衡 / 高清 / 极致（最高 4K）；帧率 30 / 60 / 120；自动优先 HEVC，可强制 H.264
 - **低延迟传输**：视频独立 UDP；输入、剪贴板、文件、音频独立通道，互不阻塞
 - **鼠标键盘**：绝对定位 + 相对鼠标模式；单击/双击/右键/中键/拖拽/滚轮/修饰键/Caps Lock；点击前强制同步位置；黑边不误点击；失焦自动释放
 - **本机自控**：主机和控制端在同一台 Mac 时，可隐藏控制端窗口，把物理鼠标经主机回注本机；注入事件带标记防回环；`⌃⌘Q` 退出
 - **系统声音**：48 kHz 立体声 PCM；客户端音量/静音；设备切换自动恢复；3 帧预缓冲 + 200 ms 队列上限
 - **文件与剪贴板**：双向文件（拖拽/多选/进度/取消/断线清理）；文本 + PNG 图片剪贴板；大图走独立 file 通道
 - **多显示器**：热插拔发现；两端都可切换共享屏；当前共享屏实时同步
-- **连接可靠性**：HMAC 挑战响应、连接码持久化、认证限速、10 秒超时、断线持续自动重连、新设备接管旧会话
+- **连接可靠性**：HMAC 挑战响应、高熵连接码、认证限速、10 秒超时、断线持续自动重连、新设备接管旧会话（**无主机批准，属于安全风险**）
+- **v1.2.0 安全/质量**：125-bit 连接码与主机身份证明（协议 v2，拒绝静默降级）；视频/音频/文件分离 token；主机码从 UserDefaults 迁入登录钥匙串；文件 8 GB/并发上限、声明大小校验、O_EXCL 独占创建、隔离标记；Secure Input 时键盘暂停并释放；编码在途背压；剪贴板关闭期间内容不补发；21 项单测
 - **两台电脑日常使用**：保存设备/地址簿，连接码存入登录钥匙串；主机显示 `.local` 主机名（DHCP 换 IP 也能连）；登录时启动 + 自动托管 + 等待连接时防休眠
 - **剪贴板隐私**：跳过密码管理器标记的 Concealed/Transient 内容；控制端可单独关闭同步；复制连接码标记为 Concealed
 - **权限体验**：不自动弹系统授权框；2 秒轮询状态；显示当前 App 路径；可重启 App 生效
@@ -68,8 +69,8 @@ ScreenCaptureKit 采集 → VideoToolbox HEVC/H.264 硬件编码
 
 | 状态 | 数量 | 说明 |
 | --- | --- | --- |
-| ✅ 通过 | 18 | 有自测或实机证据 |
-| ⚠️ 部分 | 4 | 120fps 端到端受 60Hz/编码吞吐限制；全量架构拆分未做 |
+| ✅ 通过 | 17 | 有自测或实机证据 |
+| ⚠️ 部分 | 5 | 120fps 端到端、双屏、无人值守、保存设备、架构拆分 |
 | ❌ 阻塞 | 3 | 双击启动 TCC 需一次系统设置 –/+；两台 Mac 实机缺硬件；Windows 版缺 Windows 环境 |
 
 **不造假打勾**：TCC 是 macOS 按代码签名识别的安全边界；两台 Mac 和 Windows 需要真实硬件/系统环境。相关事项已拆成公开 issue，欢迎有条件的贡献者认领。
@@ -86,10 +87,11 @@ swift build -c release
 
 首次安装需要：
 
-1. 系统设置 → 隐私与安全性 → **录屏与系统录音** → 用 **+** 添加 `/Applications/HGD远程.app`
-2. 系统设置 → 隐私与安全性 → **辅助功能** → 用 **+** 添加同一个 App
-3. 回 App 权限卡点「重启 App」，再启动主机
-4. 控制端输入主机地址、端口 `17999` 和连接码
+1. ad-hoc 签名：首次打开请在 **系统设置 → 隐私与安全性 → 仍要打开**（macOS 15+ 已移除右键“打开”绕过 Gatekeeper）。
+2. 系统设置 → 隐私与安全性 → **录屏与系统录音** → 用 **+** 添加 `/Applications/HGD远程.app`
+3. 系统设置 → 隐私与安全性 → **辅助功能** → 用 **+** 添加同一个 App
+4. 回 App 权限卡点「重启 App」，再启动主机
+5. 控制端输入主机地址、端口 `17999` 和高熵连接码（29 字符）；升级 v1.2.0 时旧 6 位码会轮换，保存设备需要重新输入
 
 > 本项目使用 ad-hoc 签名；每次重新构建/安装都会改变 CDHash，TCC 需要重新登记。长期方案见 [稳定签名 issue](https://github.com/webVueBlog/hgd-link/issues)。
 
@@ -104,7 +106,7 @@ HGD_TEST_QUALITY=3 HGD_TEST_FPS=60 "./build/HGD远程.app/Contents/MacOS/HGDRemo
 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --encoder-bench
 ```
 
-自测覆盖视频、音频、双向文件、文件取消、切屏、鼠标/双击/拖拽/右键/中键/滚轮/修饰键/键盘注入、断线重连、剪贴板文本/图片、认证限速。**自测需要宿主终端具备屏幕录制/辅助功能权限。**
+自测覆盖视频、音频、双向文件、文件取消、切屏、鼠标/双击/拖拽/右键/中键/滚轮/修饰键/键盘注入、断线重连、剪贴板文本/图片、认证限速。**自测需要宿主终端具备屏幕录制/辅助功能权限。** 单显示器时切屏会明确标记 SKIP，Secure Input 时键盘也会标记 SKIP，不再冒充 PASS；21 项单元测试在 `swift test` 中运行。
 
 ## 架构
 
@@ -127,7 +129,7 @@ UI (SwiftUI/AppKit)
 - 详细设计、已知问题与重构建议：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Windows 完整对等移植：API 映射、协议、里程碑、贡献方式：[docs/WINDOWS.md](docs/WINDOWS.md)
 
-**已知技术债（欢迎贡献）**：HostService/ClientService 偏大；输入指针映射有重复；视频重组每帧分配 `[Data?]`；UDP 无 FEC/重传与自适应码率；单元测试目前只覆盖协议层且没有 CI；UDP/control 未加密（仅限可信局域网）；DisplayInfo 未带 origin。
+**已知技术债（欢迎贡献）**：HostService/ClientService 偏大；输入指针映射有重复；视频重组每帧分配 `[Data?]`；UDP 无 FEC/重传与自适应码率；21 项单测覆盖协议/文件/剪贴板，缺重组与注入释放测试，CI 尚未启用；UDP/control 未加密（仅限可信局域网）；仍无主机批准/可信设备与主动接管确认；CaptureEngine 回调跨队列；DisplayInfo 未带 origin。
 
 ## 目录结构
 
@@ -167,7 +169,8 @@ The repo includes ten read-only review agents in `.zcode/agents/` (architecture,
 
 ## 安全与隐私
 
-- 设计场景是 **可信局域网**；HMAC 认证 + UDP token，但 **没有传输加密**。6 位连接码不抗离线爆破，对端发来的文件会自动接收；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
+- 设计场景是 **可信局域网**；v1.2.0 使用 125-bit 高熵连接码、主机身份证明（协议 v2）、媒体/文件分离 token、主机码钥匙串、文件大小/并发/完整性检查和接收隔离；旧 6 位码在升级时轮换。**传输仍未加密**，也未实现主机批准/可信设备和主动接管确认；不要直接把端口暴露到公网，远程访问请用 VPN/Tailscale。
+- 主机可在设置中关闭文件接收；Secure Input 激活时键盘注入会暂停并释放按键，不会绕过系统安全输入。
 - 剪贴板、文件、输入注入都具备真实权限；只连接你信任的主机。
 - 漏洞请通过 GitHub Security Advisories 私下报告，见 [SECURITY.md](SECURITY.md)。
 

@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusLabelItem.title = "主机：\(host.statusTitle)"
         hostToggleItem.title = host.isRunning ? "停止主机" : "启动主机"
         hostToggleItem.isEnabled = true
-        disconnectItem.isEnabled = client.isConnected || client.isBusy
+        disconnectItem.isEnabled = client.isConnected || client.isBusy || client.isRetrying
     }
 
     // MARK: - Actions

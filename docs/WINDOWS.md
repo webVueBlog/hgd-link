@@ -21,10 +21,14 @@ is defined in [PROTOCOL.md](PROTOCOL.md); the macOS source is the reference.
 
 - Linux host/client
 - Internet relay/NAT traversal
-- Transport encryption beyond the existing HMAC/token model
 - UAC secure-desktop input injection (Windows blocks synthetic input into the
   secure desktop; this is a platform limitation)
 - Mobile clients
+
+**Do not treat the current unencrypted protocol as the Windows security model.**
+Protocol v2 adds a 125-bit pairing code, host proof, and per-channel tokens, but
+it is still plaintext. Transport encryption and host approval are prerequisites
+for a public Windows build, not optional future work; see SECURITY.md.
 
 ## Required environment
 

@@ -53,10 +53,10 @@ HGD_PASSWORD=123456 "./build/HGD远程.app/Contents/MacOS/HGDRemote" --self-test
 
 The self-test needs the **terminal** to have Screen Recording and Accessibility
 permissions. It covers video, audio, files, display switching, input injection,
-reconnect, clipboard, and auth throttling. A prepared macOS build workflow is
-in `docs/ci/`; it only builds and does not run the self-test because hosted
-runners cannot grant TCC. It is not enabled yet (the maintainer token lacks the
-GitHub `workflow` scope); see docs/ci/README.md to enable it.
+reconnect, clipboard, and auth throttling. A prepared macOS workflow in
+`docs/ci/` runs `swift test` and a release build (no TCC self-test). It is not
+enabled yet (the maintainer token lacks the GitHub `workflow` scope); see
+docs/ci/README.md to enable it.
 
 ### Encoder benchmark
 
@@ -73,8 +73,8 @@ GitHub `workflow` scope); see docs/ci/README.md to enable it.
 4. Run `swift build -c release` and, if the change touches input/video/audio/
    files/clipboard, run `--self-test` on a machine with TCC permissions.
 5. Update README/docs and the acceptance table when behavior changes.
-6. Add a test where practical. There is no unit-test target yet; creating one
-   is a good first issue.
+6. Add a test where practical. The test target exists (21 tests); expand the
+   protocol/file/clipboard coverage and add reassembly/injector tests.
 7. **Do not commit** connection codes, IP addresses, hostnames, user names,
    screen recordings, or personal logs. Redact screenshots.
 8. Describe the macOS version, chip, and whether the change was tested on one

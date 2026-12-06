@@ -6,6 +6,9 @@ APP_NAME="HGD远程"
 BUNDLE_ID="com.hgd.remote"
 CONFIG="${CONFIG:-release}"
 
+echo "==> 单元测试…"
+swift test
+
 echo "==> 编译 ($CONFIG)…"
 swift build -c "$CONFIG" --product HGDRemote
 BIN_PATH="$(swift build -c "$CONFIG" --show-bin-path)/HGDRemote"
@@ -27,8 +30,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIdentifier</key><string>com.hgd.remote</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.1.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>1.2.0</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
@@ -45,7 +48,22 @@ if [ -f Resources/AppIcon.icns ]; then
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP_DIR/Contents/Info.plist" >/dev/null
 fi
 
-codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_DIR" >/dev/null 2>&1 \
-    || echo "warning: ad-hoc codesign failed"
+# MIT requires the license notice to accompany binary copies.
+for license in LICENSE ../LICENSE; do
+    if [ -f "$license" ]; then
+        cp "$license" "$APP_DIR/Contents/Resources/LICENSE"
+        break
+    fi
+done
+if [ -f THIRD_PARTY_NOTICES.txt ]; then
+    cp THIRD_PARTY_NOTICES.txt "$APP_DIR/Contents/Resources/THIRD_PARTY_NOTICES.txt"
+fi
+
+if ! codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_DIR"; then
+    echo "error: codesign failed; refusing to ship an unsigned app" >&2
+    exit 1
+fi
+codesign --verify --deep --strict "$APP_DIR"
+codesign -dv --verbose=2 "$APP_DIR" 2>&1 | grep -E "Identifier|CDHash|Signature" || true
 
 echo "==> 完成：$APP_DIR"

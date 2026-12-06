@@ -5,7 +5,8 @@ import RemoteCore
 
 struct HostPane: View {
     @ObservedObject var model: HostViewModel
-    @State private var passwordVisible = true
+    @State private var passwordVisible = false
+    @State private var showRefreshConfirmation = false
 
     private let permissionTimer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -201,9 +202,12 @@ struct HostPane: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 6)
                     Text(displayedPassword)
-                        .font(.system(size: 20, weight: .bold, design: .monospaced))
-                        .tracking(2.5)
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .tracking(0.6)
                         .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.65)
+                        .multilineTextAlignment(.trailing)
                         .textSelection(.enabled)
                     Button {
                         passwordVisible.toggle()
@@ -215,7 +219,7 @@ struct HostPane: View {
                     .buttonStyle(.plain)
                     .help(passwordVisible ? "隐藏" : "显示")
                     Button {
-                        model.newPassword()
+                        showRefreshConfirmation = true
                     } label: {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.system(size: 10.5))
@@ -228,8 +232,31 @@ struct HostPane: View {
                 .onTapGesture {
                     model.copy(model.password, concealed: true)
                 }
+                .alert("刷新连接码？", isPresented: $showRefreshConfirmation) {
+                    Button("刷新", role: .destructive) { model.newPassword() }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text("已保存的设备需要使用新连接码；当前已连接的会话不会被断开。")
+                }
 
-                Text("在控制端输入该地址与连接码即可建立连接。连接码会保存在本机，重启 App 后仍然有效；刷新后新连接需使用新码，已连接的会话需要手动断开。")
+                if let notice = model.credentialNotice {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "key.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.orange)
+                        Text(notice)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Button("知道了") { model.credentialNotice = nil }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+
+                Text("在控制端输入该地址与连接码即可建立连接。连接码保存在登录钥匙串中，重启 App 后仍然有效；刷新后新连接需使用新码，已连接的会话需要手动断开。")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -342,6 +369,14 @@ struct HostPane: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .onChange(of: model.clipboardEnabled) { _, _ in model.applySettings() }
+
+                Toggle(isOn: $model.allowIncomingFiles) {
+                    Text("允许控制端发送文件（写入 Downloads，自动隔离）")
+                        .font(.system(size: 11.5))
+                }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .onChange(of: model.allowIncomingFiles) { _, _ in model.applySettings() }
 
                 Text("修改画质、帧率、编码器或声音会在连接中实时重启画面，约 1 秒恢复。")
                     .font(.system(size: 9.5))
