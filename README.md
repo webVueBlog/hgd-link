@@ -8,6 +8,8 @@
 
 macOS 版已可下载（v1.2.3）· Windows 版未构建，招募贡献者 · MIT License
 
+> **当前边界：** 只有 macOS ↔ macOS（局域网，或用 Tailscale/WireGuard 组虚拟局域网）。**没有 Windows 客户端/主机，也没有跨互联网 relay/NAT 穿透或账号系统。** 详见 [docs/INTERNET.md](docs/INTERNET.md) 和 [issue #17](https://github.com/webVueBlog/hgd-link/issues/17)。
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#快速开始macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)

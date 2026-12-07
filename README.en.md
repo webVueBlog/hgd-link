@@ -8,6 +8,11 @@
 
 macOS build available · Windows host + client parity is planned, not built · MIT
 
+> **Current boundary:** macOS ↔ macOS only (LAN, or a Tailscale/WireGuard
+> overlay). There is **no Windows client/host and no internet relay/NAT
+> traversal or account system.** See [docs/INTERNET.md](docs/INTERNET.md) and
+> [issue #17](https://github.com/webVueBlog/hgd-link/issues/17).
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-6fe7ff.svg)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827.svg)](#quick-start-macos)
 [![Windows: planned](https://img.shields.io/badge/Windows-planned-ffc857.svg)](docs/WINDOWS.md)

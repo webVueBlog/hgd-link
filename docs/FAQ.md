@@ -12,6 +12,15 @@ The plan is a full host + client parity port; see [WINDOWS.md](WINDOWS.md).
 We need contributors with Windows 10/11 hardware and Visual Studio/Windows SDK.
 No placeholder download is provided.
 
+### Can I use it over the internet, or from Windows to my Mac?
+
+Not with HGD Link today. The app has no relay/NAT traversal, account/device
+system or transport encryption, and there is no Windows client. Two Macs can be
+placed on a Tailscale/WireGuard virtual LAN and then use the normal LAN flow, but
+that is a VPN workaround, not a built-in WAN feature. Windows → macOS would need
+a different temporary tool (VNC/Screen Sharing or RDP) until a real Windows
+client exists. See [INTERNET.md](INTERNET.md) and issue #17.
+
 ### What macOS versions are supported?
 
 macOS 14+. The reference build is macOS 26.6 / Xcode 27.2 / Swift 6.4, Apple

@@ -347,12 +347,16 @@
             <tr><td>鼠标/键盘/文件/剪贴板</td><td><span class="ok">✅</span></td><td><span class="warn">计划中</span></td></tr>
             <tr><td>48 kHz 系统声音</td><td><span class="ok">✅</span></td><td><span class="warn">计划中</span></td></tr>
             <tr><td>多显示器</td><td><span class="warn">⚠️ 单屏实测</span></td><td><span class="warn">计划中</span></td></tr>
+            <tr><td>跨互联网 / 免 VPN</td><td><span class="warn">❌ 未实现；仅可用 Tailscale/WireGuard 组网</span></td><td><span class="warn">计划中</span></td></tr>
             <tr><td>安装包</td><td><span class="ok">✅ 1.2.3 zip</span></td><td><span class="warn">❌ 无，禁止占位包</span></td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout reveal" style="margin-top:14px">
         <b>为什么 Windows 还不能下载？</b>Windows 的采集、编码、声音和输入注入是完全不同的一套 API，必须在一台 Windows 10/11 上构建和实测。当前这台 Mac 没有 Windows 工具链/实机；放一个空壳 .exe 会害人，也违背本项目“不放假下载”的规则。有 Windows 环境的朋友请从 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/issues/15" target="_blank" rel="noopener">协议 fixtures</a> 或 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/issues/1" target="_blank" rel="noopener">Windows 追踪 issue</a> 开始。
+      </div>
+      <div class="callout reveal" style="margin-top:10px">
+        <b>为什么不能“所有人跨互联网直接用”？</b>当前没有 relay、NAT 穿透、账号/设备信任和传输加密。两台 Mac 可以先通过 Tailscale/WireGuard 组虚拟局域网使用；Windows 仍需要 VNC/RDP 等临时方案。完整的 WAN/Windows 架构与里程碑见 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/blob/main/docs/INTERNET.md">docs/INTERNET.md</a> 和 <a class="text-link" href="https://github.com/webVueBlog/hgd-link/issues/17">issue #17</a>。
       </div>
       <div class="install reveal">
         <h3>macOS 安装与权限</h3>
