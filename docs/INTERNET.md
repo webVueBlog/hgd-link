@@ -74,7 +74,8 @@ hardware. No “everyone” claim until W4–W6 are real.
 ## How to help now
 
 - Windows: start with protocol fixtures (`docs/PROTOCOL.md`, issue #15); no
-  Windows hardware required for the first step.
+  Windows hardware required for the first step. Run `windows/diagnose.ps1`
+  and paste its read-only output when asking for build help.
 - Security: TLS/Noise/PAKE design review, host proof v3, relay threat model.
 - macOS: second-Mac/4K/dual-display testing, CaptureEngine ownership,
   reassembly tests, file quotas.
